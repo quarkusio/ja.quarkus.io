@@ -21,25 +21,25 @@ msgstr ""
 msgid "Check YAML for po4a"
 msgstr ""
 
-#. type: Hash Value: jobs check runs-on
+#. type: Hash Value: jobs check-html runs-on
 #: .github/workflows/check-yaml-po4a.yml:1
 #, no-wrap
 msgid "ubuntu-latest"
 msgstr ""
 
-#. type: Hash Value: jobs check steps uses
+#. type: Hash Value: jobs check-html steps uses
 #: .github/workflows/check-yaml-po4a.yml:1
 #, no-wrap
 msgid "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
 msgstr ""
 
-#. type: Hash Value: jobs check steps name
+#. type: Hash Value: jobs check-html steps name
 #: .github/workflows/check-yaml-po4a.yml:1
 #, no-wrap
 msgid "Install po4a"
 msgstr ""
 
-#. type: Hash Value: jobs check steps run
+#. type: Hash Value: jobs check-html steps run
 #: .github/workflows/check-yaml-po4a.yml:1
 #, no-wrap
 msgid ""
@@ -72,6 +72,45 @@ msgid ""
 "exit $failed\n"
 msgstr ""
 
+#. type: Hash Value: jobs check-html name
+#: .github/workflows/check-yaml-po4a.yml:1
+#, no-wrap
+msgid "Check HTML templates for po4a"
+msgstr ""
+
+#. type: Hash Value: jobs check-html steps name
+#: .github/workflows/check-yaml-po4a.yml:1
+#, no-wrap
+msgid "Check extracted HTML templates"
+msgstr ""
+
+#. type: Hash Value: jobs check-html steps run
+#: .github/workflows/check-yaml-po4a.yml:1
+#, no-wrap
+msgid ""
+"set -o pipefail\n"
+"files=$(for site in pt es ja cn; do\n"
+"  curl -fsSL --retry 3 \"https://raw.githubusercontent.com/quarkusio/$site.quarkus.io/main/config/application.yaml\" \\\n"
+"    || { echo \"::error::Could not fetch the po4a extract list for $site.quarkus.io\" >&2; exit 1; }\n"
+"done | grep -oE '^\\s+- templates/\\S+\\.html' | sed 's/^\\s*- //' | sort -u) || exit 1\n"
+"if [ -z \"$files\" ]; then\n"
+"  echo \"::error::Found no HTML templates in the localized sites' extract lists\"\n"
+"  exit 1\n"
+"fi\n"
+"failed=0\n"
+"for file in $files; do\n"
+"  [ -f \"$file\" ] || continue\n"
+"  if ! output=$(po4a-updatepo --no-deprecation --msgmerge-opt --no-fuzzy-matching \\\n"
+"      --master-charset UTF-8 -f xhtml --master \"$file\" --po \"$RUNNER_TEMP/check.po\" 2>&1); then\n"
+"    echo \"::error file=$file::po4a cannot parse this file, so the localized sites (pt, es, ja, cn) will fail to build. See the job log for the reason.\"\n"
+"    echo \"$output\"\n"
+"    failed=1\n"
+"  fi\n"
+"  rm -f \"$RUNNER_TEMP/check.po\"\n"
+"done\n"
+"exit $failed\n"
+msgstr ""
+
 #. type: Array Element: on pull_request paths
 #: .github/workflows/check-yaml-po4a.yml:1
 #, no-wrap
@@ -82,6 +121,12 @@ msgstr ""
 #: .github/workflows/check-yaml-po4a.yml:1
 #, no-wrap
 msgid "**.yaml"
+msgstr ""
+
+#. type: Array Element: on pull_request paths
+#: .github/workflows/check-yaml-po4a.yml:1
+#, no-wrap
+msgid "templates/**.html"
 msgstr ""
 
 #. type: Hash Value: permissions contents

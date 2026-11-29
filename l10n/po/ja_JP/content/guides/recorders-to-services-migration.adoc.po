@@ -1,0 +1,348 @@
+msgid ""
+msgstr ""
+"Language: ja_JP\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: roq-plugin-l10n-adoc\n"
+
+msgid "Migrating extensions from recorders to services"
+msgstr ""
+
+msgid ""
+"This guide describes how to migrate Quarkus extensions from the legacy "
+"`@Record`/`@Recorder` pattern to the modern `ServiceRegistrar` service "
+"system."
+msgstr ""
+
+msgid ""
+"The `ServiceRegistrar` service system replaces `@Recorder` with a typed "
+"service model. Services declare dependencies explicitly and execute in "
+"dependency order, not build step order. The system is designed for "
+"incremental migration — converted and unconverted extensions may coexist."
+msgstr ""
+
+msgid "Architectural Differences"
+msgstr ""
+
+msgid "Explicit Dependencies Only"
+msgstr ""
+
+msgid ""
+"Services get **no** implicit ordering from the build step graph. All "
+"ordering comes from `require()`, `after()`, `before()`, or "
+"`afterBuildItem()`."
+msgstr ""
+
+msgid "Services are Independent from Recorders in the Same Step"
+msgstr ""
+
+msgid ""
+"Even if a build step method contains both a `@Record` call and a "
+"`ServiceRegistrar` call, the service and recorder are separate nodes in the "
+"build execution plan with no implicit ordering between them."
+msgstr ""
+
+msgid "Values Flow Through the Dependency Graph"
+msgstr ""
+
+msgid ""
+"Service values are passed from producer to consumer via indexed dependency "
+"access on `ServiceNode`, not through the `StartupContext` maps (except when "
+"using recorder proxy bridges)."
+msgstr ""
+
+msgid "Prerequisites"
+msgstr ""
+
+msgid ""
+"Before converting, verify that all runtime dependencies of your recorder are "
+"available as services:"
+msgstr ""
+
+msgid "Dependency Type"
+msgstr ""
+
+msgid "Availability"
+msgstr ""
+
+msgid "`ArcContainer`"
+msgstr ""
+
+msgid "Service in `ArcProcessor#initializeContainer`"
+msgstr ""
+
+msgid "`BeanContainer`"
+msgstr ""
+
+msgid "Service in `ArcProcessor#createBeanContainer`"
+msgstr ""
+
+msgid "`ScheduledExecutorService`"
+msgstr ""
+
+msgid "Aliased by `ThreadPoolSetup`"
+msgstr ""
+
+msgid "`@ConfigMapping` (`RUN_TIME`)"
+msgstr ""
+
+msgid "Auto-registered by `ConfigServiceRegistrationStep`"
+msgstr ""
+
+msgid "`@ConfigMapping` (`BUILD_AND_RUN_TIME_FIXED`)"
+msgstr ""
+
+msgid "Auto-registered as static-init"
+msgstr ""
+
+msgid "`@ConfigMapping` (`BUILD_TIME`)"
+msgstr ""
+
+msgid "**Cannot be a service** — extract values into local variables first"
+msgstr ""
+
+msgid ""
+"If other runtime objects are needed, search the codebase for "
+"`aliasRecorderValue` or `forService` to see if they are published as "
+"services."
+msgstr ""
+
+msgid "Step-by-Step Conversion"
+msgstr ""
+
+msgid "1. Analyze the Recorder"
+msgstr ""
+
+msgid "For each `@Recorder` method, determine:"
+msgstr ""
+
+msgid ""
+"**Return type**: becomes the service type. `RuntimeValue<X>` unwraps to `X`. "
+"`void` becomes `Void.class` (using `reg.forService(String name)`)."
+msgstr ""
+
+msgid ""
+"**Parameters**: `RuntimeValue<X>` parameters become `.require(X.class)`. "
+"Simple values (String, int, boolean, enum) can be captured by the lambda. "
+"Immutable collections (`List.of()`, `Set.of()`) can be captured."
+msgstr ""
+
+msgid ""
+"**Instance fields**: configuration `RuntimeValue`s injected via a "
+"constructor should be resolved via `.require(ConfigType.class)`."
+msgstr ""
+
+msgid "**Trivial methods**: can be inlined directly into the lambda."
+msgstr ""
+
+msgid "2. Convert the Recorder Class"
+msgstr ""
+
+msgid ""
+"**Trivial methods**: delete them and inline their logic into the lambda."
+msgstr ""
+
+msgid ""
+"**Complex methods**: remove the `@Recorder` annotation, make methods "
+"`static`, and unwrap `RuntimeValue` parameters and return types."
+msgstr ""
+
+msgid ""
+"If all methods are converted, delete the recorder class. Otherwise, keep "
+"`@Recorder` only for remaining legacy methods."
+msgstr ""
+
+msgid "3. Convert the Build Step"
+msgstr ""
+
+msgid "Before:"
+msgstr ""
+
+msgid "After:"
+msgstr ""
+
+msgid "4. Declare Dependencies Explicitly"
+msgstr ""
+
+msgid ""
+"Every dependency must be explicit. There is no implicit ordering from the "
+"build step graph."
+msgstr ""
+
+msgid "Old Recorder Pattern"
+msgstr ""
+
+msgid "New Service Pattern"
+msgstr ""
+
+msgid "`recorder.method(beanContainer.getValue())`"
+msgstr ""
+
+msgid "`.require(BeanContainer.class)`"
+msgstr ""
+
+msgid "`recorder.method(someRuntimeValue)`"
+msgstr ""
+
+msgid "`.require(SomeType.class)`"
+msgstr ""
+
+msgid "`recorder.method(config.maxSize())`"
+msgstr ""
+
+msgid "Capture `int maxSize = config.maxSize()` before the lambda"
+msgstr ""
+
+msgid "`@Consume(SyntheticBeansRuntimeInitBuildItem.class)` on step"
+msgstr ""
+
+msgid "`.afterBuildItem(SyntheticBeansRuntimeInitBuildItem.class)` on service"
+msgstr ""
+
+msgid "Bridging to Build Step Ordering (<code>afterBuildItem()</code>)"
+msgstr ""
+
+msgid ""
+"When a service depends on state produced by a legacy recorder (e.g., "
+"synthetic beans must be initialized), declare the dependency via "
+"`afterBuildItem()`:"
+msgstr ""
+
+msgid "This resolves the producing step's nodes and creates ordering edges."
+msgstr ""
+
+msgid "Cross-Phase Dependencies"
+msgstr ""
+
+msgid ""
+"Runtime services can `require()` static-init services. The framework "
+"automatically creates a `CROSS_PHASE_PROXY` node that reads the value from "
+"the `serviceValues` map."
+msgstr ""
+
+msgid "Coexistence and Bridge APIs"
+msgstr ""
+
+msgid ""
+"During the transitional period, the `ServiceRegistrar` provides bridge APIs "
+"to allow incremental migration of extensions."
+msgstr ""
+
+msgid "Recorder-to-Service Bridge"
+msgstr ""
+
+msgid ""
+"If you have a value produced by a legacy recorder that a new service needs "
+"to depend on, register it using `aliasRecorderValue`:"
+msgstr ""
+
+msgid ""
+"Downstream services can now simply use `.require(MyLegacyValue.class)`."
+msgstr ""
+
+msgid "Service-to-Recorder Bridge"
+msgstr ""
+
+msgid ""
+"If an unconverted legacy recorder or an existing build item consumes a value "
+"that is now produced by a service, use the service-to-recorder bridge "
+"methods:"
+msgstr ""
+
+msgid ""
+"**`serviceAsRuntimeValue`**: Produces a `RuntimeValue<T>` proxy for a "
+"runtime service."
+msgstr ""
+
+msgid ""
+"**`staticInitServiceAsRuntimeValue`**: Produces a `RuntimeValue<T>` proxy "
+"for a static-init service."
+msgstr ""
+
+msgid ""
+"**`getRecorderProxy`**: Produces a bare `T` proxy (for proxyable interfaces/"
+"classes)."
+msgstr ""
+
+msgid "Updating Downstream Consumers"
+msgstr ""
+
+msgid ""
+"After converting a recorder to a service, search for other extensions that "
+"use `afterBuildItem()` referencing build items your old recorder produced. "
+"Those consumers can now migrate from `afterBuildItem()` to `require()` or "
+"`after()` on your new service directly, removing one more link in the legacy "
+"bridge chain."
+msgstr ""
+
+msgid "Common Conversion Pitfalls"
+msgstr ""
+
+msgid "Global Mutable State"
+msgstr ""
+
+msgid ""
+"Recorders ran sequentially, so global mutable state (static maps, shared "
+"lists, singletons populated during startup) was incidentally safe. Services "
+"run concurrently — any global state that survives conversion must be made "
+"thread-safe. Prefer eliminating it entirely: the dependency graph carries "
+"values directly, so each entry becomes a named service and each lookup "
+"becomes `require()` or `request()`."
+msgstr ""
+
+msgid "ClassLoader &amp; Thread Context ClassLoader (TCCL)"
+msgstr ""
+
+msgid ""
+"A wrong TCCL surfaces as `ServiceLoader` \"not a subtype\" errors or dev-"
+"mode failures. Threads created during startup inherit the creating thread's "
+"TCCL — a long-lived thread that captures the per-app runtime CL leaks the "
+"`QuarkusClassLoader` across restarts. Clean up threads or `ThreadLocal`s "
+"your service owns in `onStop()`; never rely on a global \"reset all TCCLs\" "
+"sweep."
+msgstr ""
+
+msgid "Concrete Class Proxying"
+msgstr ""
+
+msgid ""
+"`staticInitServiceAsRecorderValue(ConcreteClass.class)` fails if the class "
+"has a non-trivial constructor. Use `staticInitServiceAsRuntimeValue()` "
+"instead — `RuntimeValue` is always proxyable."
+msgstr ""
+
+msgid "Package-Private Visibility"
+msgstr ""
+
+msgid ""
+"Lambda bytecode runs at runtime but references runtime classes directly. "
+"Package-private classes become inaccessible from the generated consolidated "
+"class. Ensure any classes referenced within the lambda are `public`, or move "
+"them to a `.impl` subpackage and make them public."
+msgstr ""
+
+msgid "Never Reference Deployment Classes inside Service Lambdas"
+msgstr ""
+
+msgid ""
+"Service lambda bodies execute at **runtime** — deployment classes are absent "
+"from the runtime classpath. Anonymous inner classes inside instance-method "
+"lambdas silently capture `this` (the processor), causing "
+"`TransliterationException`. Moving the instantiation to a `private static` "
+"helper in the processor avoids the capture but still references a deployment "
+"class, causing `NoClassDefFoundError`. Place all helper methods and "
+"factories in **runtime** module classes."
+msgstr ""
+
+msgid "Teardown-Ordering Parity"
+msgstr ""
+
+msgid ""
+"Start ordering is explicit — but so is **stop ordering**, and that is the "
+"easy thing to lose. The recorder model gave cleanup incidental ordering from "
+"build-step order; a converted service's `onStop` runs only in reverse "
+"dependency order. If a cleanup implicitly depended on running before/after "
+"another, declare it with `before()` or `after()`. Lost teardown ordering "
+"surfaces as unrelated downstream symptoms — verify shutdown explicitly."
+msgstr ""
