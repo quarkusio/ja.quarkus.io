@@ -14,9 +14,7 @@ jobs:
         with:
           fetch-depth: 50
           fetch-tags: false
-
-      - name: Fetch upstream submodule with deep history
-        run: git submodule update --init --depth 5000 upstream
+          submodules: recursive
 
       - name: Checkout PR commit to 'merged' dir
         uses: actions/checkout@v7
@@ -47,11 +45,6 @@ jobs:
       - name: Setup build env
         run: bin/setup-build-env-on-ubuntu
 
-      - name: Restore mtime
-        run: |
-          cd upstream
-          ./tools/git-restore-mtime
-
       - name: Build for preview
         run: |
           QUARKUS_ROQ_GENERATOR_BATCH=true \
@@ -77,8 +70,10 @@ jobs:
           OLD_IMGS=$(mktemp)
           POSTS_DIR=upstream/content/posts
           
-          for post in "$POSTS_DIR"/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-*.adoc; do
-            POST_DATE=$(basename "$post" | grep -oP '^\d{4}-\d{2}-\d{2}')
+          # Posts may sit directly in the posts dir or in year sub-folders, and be .adoc or .md.
+          shopt -s nullglob globstar
+          for post in "$POSTS_DIR"/**/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-*.{adoc,asciidoc,md}; do
+            POST_DATE=$(basename "$post" | grep -oP '^\d{4}-\d{2}-\d{2}' || true)
             [ -z "$POST_DATE" ] && continue
           
             if [ "$POST_DATE" \> "$CUTOFF" ]; then
