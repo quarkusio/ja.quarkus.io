@@ -1,0 +1,253 @@
+# Tree-shaking JAR dependencies
+
+> [!WARNING]
+> This feature is experimental and subject to change. Please provide feedback if you encounter issues.
+
+Tree-shaking analyzes your application's bytecode at build time to determine which classes from runtime dependencies are actually reachable. Unreachable classes are excluded from the produced JAR, reducing its size.
+
+This applies to `fast-jar`, `uber-jar`, `legacy-jar`, and `aot-jar` package types.
+
+## Enabling tree-shaking
+
+Tree-shaking is disabled by default. To enable it, add the following property to your `application.properties`:
+
+```properties
+quarkus.package.jar.tree-shake.mode=classes
+```
+
+To explicitly disable it (if it was enabled elsewhere, e.g., in a parent profile):
+
+```properties
+quarkus.package.jar.tree-shake.mode=none
+```
+
+## How it works
+
+When tree-shaking is enabled, Quarkus determines which dependency classes are actually reachable and excludes the rest from the final JAR. The algorithm runs in several stages:
+
+```
+                    ┌───────────────────────────────────┐
+                    │         Collect roots             │
+                    │  (app classes, generated classes, │
+                    │   reflection/JNI/service provider │
+                    │   registrations, native-image     │
+                    │   config, GraalVM substitutions)  │
+                    └────────────────┬──────────────────┘
+                                     │
+                                     ▼
+                    ┌───────────────────────────────────┐
+                    │     BFS reachability analysis     │
+                    │  Walk bytecode references from    │
+                    │  roots: superclasses, interfaces, │
+                    │  field/method types, annotations, │
+                    │  generics, string constants,      │
+                    │  Class.forName, ServiceLoader,    │
+                    │  JBoss Logging companions, etc.   │
+                    └────────────────┬──────────────────┘
+                                     │
+                                     ▼
+                    ┌────────────────────────────────────┐
+                    │   Evaluate conditional roots       │
+                    │ (ReflectiveClassConditionBuildItem │
+                    │   — fixed-point loop)              │
+                    └────────────────┬───────────────────┘
+                                     │
+                                     ▼
+              ┌──────────────────────────────────────────────┐
+              │    Class-loading chain analysis              │
+              │                                              │
+              │  1. Identify methods that transitively call  │
+              │     ClassLoader.loadClass / Class.forName    │
+              │                                              │
+              │  2. Walk up the caller chain to find classes │
+              │     whose <init> or <clinit> triggers the    │
+              │     loading                                  │
+              │                                              │
+              │  3. Execute those classes in a forked JVM    │
+              │     with a RecordingClassLoader to capture   │
+              │     all loaded class names dynamically       │
+              │                                              │
+              │  4. Extract class name strings from Map      │
+              │     values (for deferred loading patterns)   │
+              └──────────────────┬───────────────────────────┘
+                                 │
+                        new classes found?
+                       ╱                ╲
+                     yes                 no
+                      │                   │
+                      ▼                   │
+              ┌───────────────┐           │
+              │ Add to roots, │           │
+              │ repeat BFS    │           │
+              └───────────────┘           ▼
+                    ┌───────────────────────────────────┐
+                    │   Post-analysis adjustments       │
+                    │  • Mark excluded artifact classes │
+                    │    reachable (e.g., BC FIPS)      │
+                    │  • Trace references from higher-  │
+                    │    version multi-release bytecode │
+                    └────────────────┬──────────────────┘
+                                     │
+                                     ▼
+                    ┌───────────────────────────────────┐
+                    │  Compute removals, produce JAR    │
+                    └────────────────┬──────────────────┘
+                                     │
+                       modular packaging active?
+                           ╱                ╲
+                         yes                 no ──► done
+                          │
+                          ▼
+                    ┌───────────────────────────────────┐
+                    │  Module-level tree-shaking        │
+                    │  • Remove class-dead modules      │
+                    │  • Clean stale requires/provides  │
+                    │  • Recompute JDK module set       │
+                    └───────────────────────────────────┘
+```
+
+<a id="root-collection"></a>
+### Root collection
+
+The analysis starts by collecting root classes — classes that must be preserved regardless of bytecode references. Roots include the application main class, all generated classes, classes registered for reflection or JNI access (by extensions or in `reflect-config.json` and `jni-config.json` files under `META-INF/native-image`), and service provider implementations.
+
+Building a native executable adds more roots, see [Native builds](#native-builds).
+
+### BFS reachability
+
+Starting from roots, a breadth-first search walks bytecode references to discover all reachable dependency classes. The BFS recognizes the following patterns:
+
+**Direct class references**\
+Superclasses, implemented interfaces, field types, method parameter and return types, and exception types in `throws` clauses.
+
+**Annotations and generics**\
+Class references appearing in annotation values and generic type signatures.
+
+**ServiceLoader / SPI**\
+`ServiceLoader.load()` calls where the service interface is a compile-time constant, and implementations listed in `META-INF/services` files.
+
+**Dynamic class loading**\
+`Class.forName()`, `ClassLoader.loadClass()`, and `MethodHandles.Lookup.findClass()` calls where the class name is a string constant in the bytecode. For cases where class names are constructed at runtime (e.g., via `StringBuilder` or `invokedynamic` string concatenation), the tree-shaker traces the call chain up to the class whose constructor or static initializer triggers the loading, then executes it in a forked JVM with an isolated class loader to dynamically capture which classes are loaded. This handles libraries like BouncyCastle that build class names from package prefixes and algorithm name arrays.
+
+**Reflection, JNI, and service provider registrations**\
+Classes registered by extensions for reflection (`ReflectiveClassBuildItem`, `ReflectiveFieldBuildItem`, `ReflectiveMethodBuildItem`), JNI runtime access (`JniRuntimeAccessBuildItem`, `JniRuntimeAccessFieldBuildItem`, `JniRuntimeAccessMethodBuildItem`), and service providers (`ServiceProviderBuildItem`) are treated as root classes, see [Root collection](#root-collection). Weak reflective registrations are excluded — they are only preserved if bytecode analysis independently reaches them. Conditional registrations (`ReflectiveClassConditionBuildItem`) are evaluated to a fixed point: a conditionally registered class becomes a root only when its condition type is reachable.
+
+**String constants**\
+When a method contains a string constant that exactly matches a fully-qualified dependency class name, that class is marked reachable. Comma- or colon-delimited lists of class names (as used by some frameworks) are also handled by splitting and matching each part.
+
+**Enclosing classes**\
+If a nested class is reachable, its enclosing class is preserved, because `Class.getSimpleName()`, `Class.getEnclosingClass()` and `Class.getDeclaringClass()` load it. The enclosing class is only made loadable — its own code is not traced, so the classes it references are not preserved by this rule alone. The relationship is read from the `InnerClasses` and `EnclosingMethod` attributes rather than guessed from the `$` in the class name, so a top-level class that merely has a `$` in its name preserves nothing.
+
+**Member classes**\
+A reachable class keeps the member classes it declares. They are made loadable without tracing their code, so the classes **they** reference are not preserved by this rule alone. The relationship is read from the `InnerClasses` attribute, so a top-level class that merely has a `$` in its name keeps nothing. This rule exists because member classes are routinely enumerated reflectively — `Class.getDeclaredClasses()`, `Class.getClasses()`, and the class queries `native-image` performs for every type registered for reflection — and such an enumeration cannot be traced back to a particular receiver class. An extension can additionally require the member classes of a class that is **not** otherwise reachable with `JarTreeShakeDeclaredClassesBuildItem`; `native-image` needs this to resolve a `@TargetClass(innerClass = ...)` substitution target.
+
+**Multi-release JAR entries**\
+`META-INF/versions/N/` entries are analyzed, picking the highest version compatible with the application's target Java version. Entries targeting newer Java versions are also preserved when they are referenced by reachable higher-version code, ensuring the JAR works correctly when run on a newer JVM (e.g., native image built with Mandrel 25 while the app was compiled with JDK 21).
+
+**JBoss Logging companions**\
+`_$logger` and `_$bundle` companion classes are automatically included when their owning class is reachable.
+
+**Sisu named components**\
+Classes discovered through Eclipse Sisu's named component loading are preserved.
+
+### Class-loading chain analysis
+
+Some libraries construct class names at runtime — for example, by concatenating a package prefix with an algorithm name via `StringBuilder` or `invokedynamic` — and load them via `ClassLoader.loadClass()` during static initialization. Because the class name strings are computed dynamically, the BFS over bytecode references cannot trace them.
+
+To handle this, the tree-shaker runs a class-loading chain analysis after the BFS:
+
+1. **Seed propagation**: Builds a reverse caller index (callee to callers) during the BFS bytecode scan and identifies methods that transitively call `ClassLoader.loadClass(String)`, `Class.forName(String)`, or `MethodHandles.Lookup.findClass(String)` using an efficient worklist algorithm. The caller index is extended incrementally across iterations.
+2. **Entry point discovery**: Walks up the caller chain to find classes whose constructor (`<init>`) or static initializer (`<clinit>`) triggers the class-loading chain.
+3. **Dynamic execution**: Each entry point class is executed in a forked JVM process with an isolated `RecordingClassLoader` that captures every class load attempt — including failed attempts. After instantiation, if the object is a `Map` (e.g., a JCA security provider), its values are also inspected for class name strings that are stored for deferred loading. Running in a separate process ensures complete isolation of global JVM state and is safe for parallel Maven builds (`-T2C`).
+
+The chain analysis runs in an incremental fixed-point loop: the reverse caller index is extended as new classes are discovered. Only new entry points are executed in each iteration, avoiding redundant work. The loop terminates when no new classes are found.
+
+For example, BouncyCastle's `BouncyCastleProvider` constructor calls `setup()` which calls `loadAlgorithms()` which calls `loadServiceClass()` which calls `ClassUtil.loadClass()`. The tree-shaker identifies `BouncyCastleProvider` as the entry point, instantiates it in the recording class loader, and captures all dynamically loaded algorithm classes.
+
+### Module-level tree-shaking
+
+When a Quarkus modular packaging extension is present (for example, `quarkus-jlink`), tree-shaking also operates at the module level. After the class-level analysis determines which classes are reachable, the module tree-shaker evaluates each module in the application's module model:
+
+- A module is **class-dead** if it contains `.class` entries but none of them are in the reachable set. Class-dead modules are removed entirely from the packaged application.
+- A module with no `.class` entries at all (a resource-only JAR) is kept alive — it may provide configuration files, native libraries, or other resources needed at runtime.
+- A module with an empty content tree (no content to contribute) is treated as dead.
+
+After dead modules are removed, surviving modules are cleaned up:
+
+- `requires` directives pointing to removed modules are dropped.
+- Auto-dependency groups whose entries all point to removed modules are dropped.
+- Service provider entries (`provides ... with ...`) whose implementation classes are not in the reachable set are removed.
+- Unreachable classes are removed from the module, while non-class resources (for example, resource bundles) are always kept. Packages left with no content are removed from the module descriptor, together with any `add-exports` or `add-opens` of those packages declared by other modules.
+- The set of JDK modules required by the application is recomputed from surviving modules only, which can reduce the size of a `jlink` image.
+
+The module tree-shaker also performs a graph reachability analysis — a BFS from root modules (the application module and boot modules) through the dependency graph. Modules that are not reachable from any root but still contain reachable classes are **not** removed, since they may be accessed via reflection, service loading, or from automatic modules without explicit `requires` directives. A warning is logged for such modules to help diagnose missing dependency declarations.
+
+<a id="native-builds"></a>
+## Native builds
+
+When tree-shaking is enabled for a native build, it applies to the JARs passed to `native-image`, including those produced with `quarkus.native.sources-only=true`. `native-image` performs its own reachability analysis and only includes reachable code in the executable, so tree-shaking the JARs is not expected to make the native executable smaller.
+
+In addition to the [roots of all builds](#root-collection), the tree-shaker keeps the following classes when building a native executable:
+
+- GraalVM Features: `--features` arguments in `native-image.properties` files and Features registered by extensions. `native-image` loads them.
+- Classes named in class initialization settings: `--initialize-at-run-time` and `--initialize-at-build-time` arguments in `native-image.properties` files, and runtime-initialized classes registered by extensions. These settings don't make `native-image` include a class, but the tree-shaker currently keeps the classes they name.
+- Security providers registered by extensions, which `native-image` fails to build without.
+- Classes referenced by classes that extensions generate only for `native-image`, such as generated GraalVM Features.
+- Classes referenced by predefined classes, i.e. classes defined at runtime from bytecode listed in `predefined-classes-config.json`.
+- GraalVM substitutions, as described below.
+
+These roots are not considered for JVM builds, so a JVM build may remove classes that a native build of the same application keeps.
+
+### GraalVM substitutions
+
+`native-image` discovers substitution classes (`@TargetClass`), in dependencies or in the application, by scanning the class path, and fails if a substitution's target class is missing. So a substitution class is kept when its target class is kept, and its target class is kept when the substitution class is kept:
+
+- A substitution whose target is always present (a JDK or GraalVM class, an application class, or a class of an artifact excluded from tree-shaking) is always kept.
+- A substitution whose target is not on the class path at all is removed.
+- Substitutions whose target is computed by a `classNameProvider`, and other classes using GraalVM substitution annotations, are always kept.
+
+For a target given as an `innerClass`, `native-image` looks it up among the declared classes of the enclosing classes. So when such a substitution is kept, the enclosing classes and all their member classes are kept loadable: together with their superclasses and interfaces, but without the classes only their code references.
+
+## Excluding artifacts from tree-shaking
+
+Some libraries may not work correctly if classes are removed — for example, libraries that perform self-integrity checks (e.g., BouncyCastle FIPS) or that load classes through mechanisms the tree-shaker cannot detect.
+
+To exclude specific dependency artifacts from tree-shaking, use:
+
+```properties
+quarkus.package.jar.tree-shake.excluded-artifacts=org.bouncycastle:bcprov-jdk18on,com.example:my-lib
+```
+
+All classes from excluded artifacts are preserved regardless of reachability analysis.
+
+Extensions can also exclude artifacts programmatically by producing a `JarTreeShakeExcludedArtifactBuildItem`.
+
+## Limitations
+
+- Tree-shaking is not supported for the `mutable-jar` package type, since re-augmentation requires all classes to be present.
+- Only classes from runtime dependencies are candidates for removal. Application classes are never removed.
+- The `classes` level only removes class files. Other resources (such as configuration files, property files, and `META-INF` entries) are preserved. Dependencies from which all classes have been removed are still included in the final JAR, since they may contain resources required at runtime.
+- Module-level tree-shaking (removing entire modules) is only performed when a modular packaging extension (for example, `quarkus-jlink`) is present. Otherwise, only class-level removal applies.
+
+## Troubleshooting
+
+When tree-shaking is enabled, the build log includes a one-line summary at info level:
+
+```
+Tree-shaking removed 2469 unreachable classes from 15 dependencies, saving 1.5 MB (20.0%) of bytecode
+```
+
+The reported savings represent raw (uncompressed) bytecode removed from dependency classes. The actual reduction in packaged application size will be smaller because JARs are ZIP-compressed and also contain non-class resources (such as `META-INF` entries) that tree-shaking does not affect.
+
+For a detailed per-dependency breakdown, enable debug logging for the tree shaker. The debug output includes total/reachable/removed class counts and a list of affected dependencies.
+
+If your application throws a `ClassNotFoundException` or `NoClassDefFoundError` at runtime after enabling tree-shaking, a needed class may have been incorrectly identified as unreachable. To resolve this:
+
+1. Disable tree-shaking by setting `quarkus.package.jar.tree-shake.mode=none` to verify the issue goes away.
+2. If it does, identify the artifact containing the missing class and exclude it from tree-shaking:
+
+   ```properties
+   quarkus.package.jar.tree-shake.excluded-artifacts=com.example:problematic-lib
+   ```
+
+3. Please also report the issue so the analysis can be improved.
