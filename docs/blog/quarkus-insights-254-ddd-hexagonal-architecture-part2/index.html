@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+
+
+
+    <title>Quarkus Insights #254: Domain-Driven Design and Hexagonal Architecture - Part 2 - Quarkus</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="
+  connect-src 'self' https://analytics.ossupstream.org/ https://search.quarkus.io https://ajax.googleapis.com;
+  script-src 'self' 'unsafe-inline' 'unsafe-eval'
+      
+      https://app.requestly.io/
+      jsonip.com
+      https://ajax.googleapis.com
+      https://use.fontawesome.com
+      http://www.youtube.com
+      https://giscus.app
+      https://analytics.ossupstream.org/
+      https://app.mailjet.com;
+
+  style-src 'self' https://fonts.googleapis.com https://use.fontawesome.com;
+  img-src 'self' * data:;
+  media-src 'self';
+  frame-src https://www.youtube.com https://player.restream.io https://app.mailjet.com http://xy0p2.mjt.lu https://mj.quarkus.io https://giscus.app;
+  base-uri 'none';
+  object-src 'none';
+  form-action 'none';
+  font-src 'self' https://use.fontawesome.com https://fonts.gstatic.com;" />
+    <script src="/assets/javascript/highlight.pack.js" type="text/javascript"></script>
+    <meta name="description" content="Jeremy Davis returns for a deep dive into a call-for-papers application that demonstrates DDD patterns in action: commands, aggregates, value objects, the outbox pattern, subdomain collaboration, architecture tests with ArchUnit, and how coding agents can follow DDD conventions.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@QuarkusIO">
+    <meta name="twitter:creator" content="@QuarkusIO">
+    <meta property="og:url" content="https://quarkus.io/blog/quarkus-insights-254-ddd-hexagonal-architecture-part2/" />
+    <meta property="og:title" content="Quarkus Insights #254: Domain-Driven Design and Hexagonal Architecture - Part 2" />
+    <meta property="og:description" content="Jeremy Davis returns for a deep dive into a call-for-papers application that demonstrates DDD patterns in action: commands, aggregates, value objects, the outbox pattern, subdomain collaboration, architecture tests with ArchUnit, and how coding agents can follow DDD conventions." />
+    <meta property="og:image" content="https://quarkus.io/assets/images/quarkus_card.png" />
+    <link rel="canonical" href="https://quarkus.io/blog/quarkus-insights-254-ddd-hexagonal-architecture-part2/">
+    <link rel="shortcut icon" type="image/png" href="/favicon.ico" >
+    <link rel="stylesheet" href="/guides/stylesheet/config.css" />
+    <script type="module" src="/static/bundle/app-UNQQD6ED.js"></script>
+      <link rel="stylesheet" href="/static/bundle/app-ZVWIIDQN.css" />
+    <link rel="stylesheet" href="https://use.fontawesome.com/releases/v6.5.2/css/all.css" crossorigin="anonymous">
+    <link rel="alternate" type="application/rss+xml"  href="/feed.xml" title="Quarkus - Supersonic Subatomic Java">
+
+  <!-- SEO ALTERNATES -->
+  <link rel="alternate" type="text/markdown" href="https://quarkus.io/blog/quarkus-insights-254-ddd-hexagonal-architecture-part2/index.md" />
+    <script src="/assets/javascript/hl.js" type="text/javascript"></script>
+    <link rel="alternate" hreflang="x-default" href="https://quarkus.io/" />
+    <script src="/assets/javascript/tracking.js"></script>
+    <script src="/assets/javascript/colormode.js" type="text/javascript"></script>
+
+</head>
+
+<body class="post">
+
+<div class="nav-wrapper">
+  <div class="grid-wrapper">
+    <div class="width-12-12">
+      <input type="checkbox" id="checkbox" />
+      <nav id="main-nav" class="main-nav">
+        <div class="logo-wrapper">
+           <a href="/"><img src="/assets/images/quarkus_logo_horizontal_rgb_600px_reverse.webp" class="project-logo" title="Quarkus" alt="Quarkus"></a>
+        </div>
+    <label class="nav-toggle" for="checkbox">
+      <i class="fa fa-bars"></i>
+    </label>
+    <ul id="menu" class="menu">
+      <li class="dropdown">
+        <span>Why<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/about" class="">WHAT IS QUARKUS?</a></li>
+          <li><a href="/developer-joy" class="">DEVELOPER JOY</a></li>
+          <li><a href="/performance" class="">PERFORMANCE</a></li>
+          <li><a href="/kubernetes-native" class="">KUBERNETES NATIVE</a></li>
+          <li><a href="/standards" class="">STANDARDS</a></li>
+          <li><a href="/versatility" class="">VERSATILITY</a></li>
+          <li><a href="/container-first" class="">CONTAINER FIRST</a></li>
+          <li class="tertiarydropdown">
+            <span>USING SPRING?<i class="fas fa-chevron-down"></i></span>
+            <ul class="tertiarymenu">
+              <li><a href="/spring" class="">SPRING OVERVIEW</a></li>
+              <li><a href="/spring/migrate/" class="">MIGRATE TO QUARKUS</a></li>
+            </ul>
+          </li>
+          <li class="tertiarydropdown">
+            <span>AI<i class="fas fa-chevron-down"></i></span>
+            <ul class="tertiarymenu">
+              <li><a href="/ai" class="">AI OVERVIEW</a></li>
+              <li><a href="/java-for-ai" class="">JAVA FOR AI</a></li>
+              <li><a href="/quarkus-for-ai" class="">WHY QUARKUS FOR AI</a></li>
+              <li><a href="/ai-blueprints" class="">AI BLUEPRINTS</a></li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+      <li class="dropdown">
+        <span>Learn<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/get-started" class="">GET STARTED</a></li>
+          <li><a href="/guides" class="">DOCUMENTATION</a></li>
+          <li><a href="/releases/" class="">RELEASES</a></li>
+          <!-- Note that quarkus.io is hardcoded here, because the almanac is served from quarkusio/almanac, not by this site (nor by its pt, es, cn and ja sites) -->
+          <li><a href="https://quarkus.io/almanac/" class="">RELEASE ALMANAC</a></li>
+          <li><a href="/userstories/" class="">USER STORIES</a></li>  
+          <li><a href="/qtips" class="">"Q" TIP VIDEOS</a></li>          
+          <li><a href="/books" class="">BOOKS</a></li>
+          <li><a href="/workshops" class="">WORKSHOPS</a></li>
+          </ul>
+      </li>
+      <li class="dropdown">
+        <span>Extensions<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <!-- Note that quarkus.io is hardcoded here, because it is the only url which supports extensions -->
+          <li><a href="https://quarkus.io/extensions/" class="">BROWSE EXTENSIONS</a></li>
+          <li><a href="/faq/#what-is-a-quarkus-extension" class="">USE EXTENSIONS</a></li>
+          <li><a href="/guides/writing-extensions" class="">CREATE EXTENSIONS</a></li>
+          <li><a href="https://hub.quarkiverse.io" class="">SHARE EXTENSIONS</a></li>
+        </ul>
+      </li>
+      <li class="dropdown">
+        <span>Community<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/support/" class="">SUPPORT</a></li>
+          <li><a href="/blog" class="active">BLOG</a></li>
+          <li><a href="/discussion" class="">DISCUSSION</a></li>
+          <li><a href="/working-groups" class="">WORKING GROUPS</a></li>
+          <li><a href="/insights" class="">PODCAST</a></li>
+          <li><a href="/events" class="">EVENTS</a></li>
+          <li><a href="/newsletter" class="">NEWSLETTER</a></li>
+          <li><a href="https://github.com/orgs/quarkusio/projects/13/views/1" class="">ROADMAP</a></li>
+          <li><a href="/benefactors" class="">BENEFACTORS</a></li>
+          </ul>
+      </li>
+      <li>
+        <a href="https://code.quarkus.io" class="button-cta secondary white">START CODING</a>
+      </li>
+      <li class="dropdown">
+        <span><i class="fas fa-globe langicon"></i><i class="fas fa-chevron-down"></i></span>
+        <ul class="submenu">
+          <li><a href="https://quarkus.io/blog/quarkus-insights-254-ddd-hexagonal-architecture-part2/" >OFFICIAL (ENGLISH)</a></li>
+          <li><a href="https://pt.quarkus.io/blog/quarkus-insights-254-ddd-hexagonal-architecture-part2/">PORTUGUÊS (BR)</a></li>
+          <li><a href="https://es.quarkus.io/blog/quarkus-insights-254-ddd-hexagonal-architecture-part2/">ESPAÑOL</a></li>
+          <li><a href="https://cn.quarkus.io/blog/quarkus-insights-254-ddd-hexagonal-architecture-part2/">简体中文</a></li>
+          <li><a href="https://ja.quarkus.io/blog/quarkus-insights-254-ddd-hexagonal-architecture-part2/">日本語</a></li>
+          </ul>
+      </li>
+      <li>
+        <button type="button" class="modeswitcher" id='theme-toggle'><i class="fas fa-sun" aria-hidden="true"></i><i class="fas fa-moon" aria-hidden="true"></i><i class="fas fa-cog" aria-hidden="true"></i></button>
+      </li>
+    </ul>
+      </nav>
+    </div>
+  </div>
+</div>
+<div class="content">
+<div class="full-width-breadcrumb-bg align-self">
+    <div class="width-12-12">
+        <p class="returnlink"><a href="/blog">Blog</a> <i class="fas fa-chevron-right"></i> Quarkus Insights #254: Domain-Driven Design and Hexagonal Architecture - Part 2</p>
+    </div>
+</div>
+
+<div class="post-page grid-wrapper">
+    <div class="width-8-12 width-12-12-m doc-content">
+        <div class="grid-wrapper">
+            <div class="width-12-12">
+                <div class="post-date">
+                    July 14, 2026
+                    <span class="tags"><a href="/blog/tag/quarkus-insights">#quarkus-insights</a></span>
+                </div>
+                <h1 class="post-title">Quarkus Insights #254: Domain-Driven Design and Hexagonal Architecture - Part 2</h1>
+                <div class="grid-wrapper">
+                    <div class="width-12-12 byline-wrapper">
+                        <div class="byline">
+                            
+                            <img class="headshot" src="https://www.gravatar.com/avatar/79a19dd43fbe2d3767ec71aba84d5ed0" alt="James Cobb avatar">
+                            <a href="/author/jcobb">James Cobb</a>
+                        </div>
+                    </div>
+                    <div class="width-12-12">
+                        <p class="insights-episode">
+                            <i class="fas fa-video"></i>
+                            Summary of Quarkus Insights <a href="https://youtube.com/live/xUUAbstEthQ" target="_blank" rel="noopener">episode #254</a>
+                        </p>
+                    </div>
+                    <div class="width-12-12">
+<div class="paragraph">
+<p>この要約は AI を使用して生成され、人間によってレビューされました。詳細は <a href="https://www.youtube.com/watch?v=xUUAbstEthQ">ビデオを視聴</a> してください。</p>
+</div>
+<div class="sect1">
+<h2 id="_quarkus_insights_254_domain_driven_design_and_hexagonal_architecture_part_2">Quarkus Insights #254: ドメイン駆動設計とヘキサゴナルアーキテクチャー - パート 2</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><a href="https://www.linkedin.com/in/jeremyrdavis/">Jeremy Davis</a> 氏が、 <a href="https://quarkus.io/blog/quarkus-insights-248-ddd-hexagonal-architecture/">エピソード 248</a> での <a href="https://martinfowler.com/bliki/DomainDrivenDesign.html">ドメイン駆動設計 (DDD)</a> とヘキサゴナルアーキテクチャーの入門編に続くフォローアップのために再登場しました。最初のセッションでは非常に多くの質問が寄せられ、Jeremy 氏はすべての資料を終えることができなかったため、エピソード 254 は前回の続きから始まります。今回は、ローカルでクローンして実行できる、完全に動作する call-for-papers (セッション公募) アプリケーションを中心に展開されます。</p>
+</div>
+<iframe width="560" height="315" src="https://www.youtube.com/embed/xUUAbstEthQ" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_quarkus_4_update">Quarkus 4 アップデート</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>DDD に深く入る前に、ホストから簡単なステータスアップデートが共有されました。main ブランチは現在バージョン 4 に切り替わっており、新しい機能開発は 4.x ラインをターゲットにしています。3.x 側については、3.40 が最後のマイナーリリースになる予定です。Quarkus 4 に向けた現在進行中の最大の変更点には、 <a href="https://vertx.io/">Vert.x</a> 5 へのアップグレードと <a href="https://github.com/FasterXML/jackson">Jackson</a> 3 へのアップグレードが含まれており、これらはメジャーバージョンアップに値する重要なライブラリの更新です。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_the_demo_application_a_call_for_papers">デモアプリケーション: Call for Papers</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Jeremy 氏は議論の土台として、 <a href="https://sessionize.com/">Sessionize</a> にインスパイアされた call-for-papers アプリケーションを構築しました。このアプリケーションでは、スピーカーがカンファレンスを閲覧し、セッションの提案を送信し、採否の通知を受け取ることができます。レビュー担当者は、レビュー画面を通じて提案を承認、補欠、または拒否できます。</p>
+</div>
+<div class="paragraph">
+<p>フロントエンドは <a href="https://docs.quarkiverse.io/quarkus-quinoa/dev/index.html">Quinoa</a> と <a href="https://react.dev/">React</a> で構築されています。リポジトリ全体をクローンし、<code>mvn quarkus:dev</code> (または Maven ラッパー) を使用してローカルで実行できます。</p>
+</div>
+<div class="sect2">
+<h3 id="_package_structure_and_subdomains">パッケージ構造とサブドメイン</h3>
+<div class="paragraph">
+<p>このアプリケーションは、モノリス内の 2 つのサブドメインを中心に構成されています。</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>CFP (Call for Papers)</strong> — 提案の送信とレビューを処理します。</p>
+</li>
+<li>
+<p><strong>Communications</strong> — プレゼンターへの送信通知を処理します。</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Jeremy 氏はパッケージ構造に対して意図的に実用的であり、「教条主義的にならず、トップレベルでサブドメインを可視化すること」を推奨しています。</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_walking_the_full_request_path">リクエストパス全体のトレース</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Jeremy 氏は、REST アダプターからアグリゲート、そして戻るまでの提案送信のプロセスをエンドツーエンドで説明しました。</p>
+</div>
+<div class="sect2">
+<h3 id="_the_incoming_adapter_rest_resource">入力アダプター: REST リソース</h3>
+<div class="paragraph">
+<p><code>SessionProposalResource</code> は標準的な JAX-RS エンドポイントです。これは、ネットワーク経由で送られてくる JSON をモデル化したプレーンな Java Record である <code>SessionProposalParameters</code> オブジェクトを受け取り、このレイヤーで <a href="https://jakarta.ee/specifications/bean-validation/">Jakarta Validation</a> アノテーションを適用します。これは意図的なものです。Jakarta Validation のようなフレームワークは、ドメイン内部ではなく、外側のアダプターレイヤーに属するためです。</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_commands">コマンド</h3>
+<div class="paragraph">
+<p>バリデーション後、パラメーターはイミュータブルな Java Record である <code>CreateSessionProposalCommand</code> にマッピングされます。このコマンドは <code>application</code> パッケージ内に属します。なぜなら、あらゆるアダプター (REST、メッセージング、ファイル転送) がアプリケーションコアと通信するための API を形成するためです。コマンド内部でフレームワークのアノテーションではなく基本的な Java バリデーションを使用することで、内部モデルをフレームワークに依存しない状態に保ちます。</p>
+</div>
+<div class="paragraph">
+<p>その後、コマンドは <code>CFPApplicationService</code> に渡されます。</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_the_application_service">アプリケーションサービス</h3>
+<div class="paragraph">
+<p>アプリケーションサービスは処理をオーケストレートします。その <code>createSessionProposal</code> メソッドは、あらゆる種類のアダプターから呼び出すことができます。これがヘキサゴナルアーキテクチャーの核心的な約束です。このサービスは以下を行います。</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>インフラストラクチャーに触れることなくアグリゲートが情報に基づいた判断を下せるよう、<code>SubmissionContext</code> (開始/終了日、セッション形式、トラック、既存のセッション) を構築する。</p>
+</li>
+<li>
+<p>アグリゲート上の静的ファクトリーメソッド <code>SessionProposal.create(command, context)</code> を呼び出す。</p>
+</li>
+<li>
+<p>結果として得られたアグリゲートをリポジトリに渡して永続化する。</p>
+</li>
+<li>
+<p>DTO を返す。</p>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_the_aggregate">アグリゲート</h3>
+<div class="paragraph">
+<p><code>SessionProposal</code> は CFP サブドメインのアグリゲートルートです。これはプレーンな Java オブジェクトであり、永続化アノテーションやフレームワークへの依存はありません。送信期間のチェック、重複提案の防止、トラックの有効性の強制など、すべてのビジネスロジック (不変条件) はここに記述されます。作成時にアグリゲート内部で UUID が生成されるため、オブジェクトは即座に完全な形になり、コンテナーを必要とせずプレーンな <a href="https://junit.org/junit5/">JUnit</a> で単独でテストできます。</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_value_objects">値オブジェクト</h3>
+<div class="paragraph">
+<p>Jeremy 氏は、具体的な例として <code>Presenter</code> 型の <code>EmailAddress</code> 値オブジェクトを挙げました。これは構築時に正規表現パターンチェックを適用し、<code>toString()</code> をオーバーライドしてアドレス文字列を返します。入力が REST、 <a href="https://kafka.apache.org/">Kafka</a> 、またはスプレッドシートファイルのいずれ経由であっても、あらゆる場所で重要となるバリデーションは、API 境界だけでなく値オブジェクトの内部に属すべきです。</p>
+</div>
+<div class="paragraph">
+<p><code>ConferenceSessionFormat</code> 型も別の値オブジェクトですが、今回はデータベースレコードに基づいています (カンファレンス主催者は独自の形式を設定できます)。その同一性は属性によって完全に定義されます。つまり、2 つの形式はデータが等しければ等しいとみなされます。</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_repositories_and_the_persistence_boundary">リポジトリと永続化境界</h3>
+<div class="paragraph">
+<p><code>SessionProposalRepository</code> は <a href="https://quarkus.io/guides/hibernate-orm-panache">Panache</a> リポジトリをラップしています。重要なのは、JPA エンティティーが <code>persistence</code> パッケージの外に出ることは決してない点です。リポジトリは、アグリゲートとエンティティーの間を変換する <code>toEntity()</code> および <code>toDomain()</code> というマシャリングメソッドを公開します。永続化バックエンドを (<a href="https://www.mongodb.com/">MongoDB</a> や、Jeremy 氏がサイドプロジェクトで行ったように <a href="https://firebase.google.com/products/firestore">Cloud Firestore</a> のようなドキュメントストアへ) 変更する場合も、リポジトリの実装を変更するだけで済み、アプリケーションの他の部分は一切変更する必要がありません。</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_the_submission_context_and_domain_services">Submission Context とドメインサービス</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><code>SubmissionContext</code> オブジェクトは特別な注意を払う価値があります。アグリゲートはインフラストラクチャーに手を伸ばすことなく意思決定を行えるべきです。しかし、システムの他の部分からのデータ (この場合は CFP が開いているか、どのトラックが存在するか、プレゼンターが既にどの提案を送信済みかなど) が必要な場合があります。</p>
+</div>
+<div class="paragraph">
+<p>解決策は、アプリケーションレイヤーとドメインレイヤーの間に位置し、このコンテキストオブジェクトを組み立ててアグリゲートに渡すサービスです。Jeremy 氏は、これはおそらくアプリケーションパッケージではなく、ドメインサービスとしてドメインパッケージに属するべきであると指摘しました。これは実際のプロジェクトで再検討する価値のある区別です。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_the_communications_subdomain_and_the_outbox_pattern">Communications サブドメインとアウトボックスパターン</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>提案が承認されると、システムはプレゼンターに通知する必要があります。これは、独立した <code>communications</code> サブドメインによって処理されます。</p>
+</div>
+<div class="sect2">
+<h3 id="_why_a_separate_subdomain">なぜ別のサブドメインなのか?</h3>
+<div class="paragraph">
+<p>単なるメール送信ライブラリであれば共有ユーティリティーになるでしょう。Communications サブドメインが独立した地位を占めるのは、 <em>どのチャネル</em> を使用するか (現在はメール、将来はソーシャル通知など) やメッセージで <em>どの言語</em> を使用するかという、個別の境界づけられたコンテキストに属するコンテンツ上の決定を所有するためです。</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_integration_events_vs_domain_events">統合イベントとドメインイベント</h3>
+<div class="paragraph">
+<p><code>SessionProposalAccepted</code> イベントは統合イベントであり、厳密な意味でのドメインイベントではありません。ドメインイベントは同じ境界づけられたコンテキスト内で消費されますが、統合イベントは他のサブドメインやサービスによって消費されます。Jeremy 氏は、現在の <code>domain-events</code> パッケージへの配置は少し誤っており、区別を明確にするために <code>integration-events</code> パッケージにあるべきだと認めました。</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_the_outbox_pattern">アウトボックスパターン</h3>
+<div class="paragraph">
+<p><code>acceptProposal</code> トランザクション内で直接 CDI イベントを発行する代わりに、Jeremy 氏はアウトボックスパターンを実装しました。</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>提案が承認されると、ステータス更新と同じトランザクション内で、<code>SessionProposalAccepted</code> イベントが <code>outbox</code> データベーステーブルに (アグリゲート ID、イベントタイプ、タイムスタンプ、JSON ペイロードとともに) 書き込まれます。</p>
+</li>
+<li>
+<p>スケジュールされた Bean (<a href="https://quarkus.io/guides/scheduler">Quarkus Scheduler</a> を使用) が 30 秒ごとに outbox テーブルをポーリングし、イベントを CDI イベントとして発行します。</p>
+</li>
+<li>
+<p>Communications サブドメインがその CDI イベントをキャッチして独自の配信テーブルに書き込み、2 つ目のスケジューラーが保留中の配信をループして <a href="https://quarkus.io/guides/mailer">Quarkus Mailer</a> (開発中は <a href="https://mailpit.axllent.org/">Mailpit</a> で確認可能) 経由でメールを送信します。</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>この 2 段階のアプローチにより、アプリケーションが処理の途中で再起動してもイベントが失われることはありません。また、データベーストランザクションがコミットされる前に承認メールが送信されてしまうという、CDI イベントをトランザクション内で発行したときに起こり得る微妙ながらも実際的な失敗モードを防ぐことができます。</p>
+</div>
+<div class="paragraph">
+<p>Jeremy 氏は、アウトボックスのコードはまだ DDD の慣習を使用して完全にモデル化されておらず、それは意図的なものだと述べました。アプリケーションの隅々にまで DDD を適用する必要はありません。パターンが真に役立つ境界ではそれを使用し、配管 (plumbing) レイヤーでは実用主義で問題ありません。</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_validation_at_multiple_layers">複数レイヤーでのバリデーション</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>視聴者から繰り返し寄せられる質問は「バリデーションはどこで行うべきか?」というものでした。Jeremy 氏の答えは「考慮すべき理由があるすべてのレイヤーで行う」というものです。</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>REST アダプター</strong> — <code>SessionProposalParameters</code> Record の Jakarta Validation アノテーション (not-null、not-blank、有効な形式など)。</p>
+</li>
+<li>
+<p><strong>値オブジェクト</strong> — 入力経路に関係なく適用されるコンストラクターレベルのチェック (正規表現、範囲、ビジネスルール)。</p>
+</li>
+<li>
+<p><strong>アグリゲート</strong> — フィールド間およびエンティティー間のルール (CFP 期間は開いているか? このプレゼンターは既に最大送信数に達していないか? など)。</p>
+</li>
+<li>
+<p><strong>データベース</strong> — 最後の防衛線としての制約。</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>各レイヤーはそれぞれの理由でバリデーションを行います。これは冗長性ではなく、多層防御です。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_architecture_tests_with_archunit">ArchUnit によるアーキテクチャーテスト</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>プロジェクトには、 <a href="https://www.archunit.org/">ArchUnit</a> を使用してアーキテクチャールールを強制するテストパッケージが含まれています。主なルールは以下の通りです。</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>パッケージ間の <strong>循環依存の禁止</strong>。</p>
+</li>
+<li>
+<p><strong>サブドメインは API パッケージを通じてのみ通信する</strong> — <code>communications</code> サブドメインのクラスは <code>cfp</code> のリポジトリクラスを直接インポートしてはならず、公開された API を通さなければなりません。</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>ArchUnit テストは標準の JUnit スイートの一部として実行されます。「泥団子 (big ball of mud)」のようなコードベースを引き継ぐチームにとって、ArchUnit の <code>freeze</code> 機能は特に有用です。既存の違反を凍結できるため、テストは <em>新しい</em> 違反に対してのみ失敗するようになり、初日からビルドを壊すことなく、段階的に DDD パターンを導入できます。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_ai_agents_following_ddd_conventions">DDD 慣習に従う AI エージェント</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Jeremy 氏はエピソード中にライブ実験を行いました。 <a href="https://platform.openai.com/docs/assistants/overview">OpenAI Codex</a> と <a href="https://claude.ai/">Claude</a> の両方に、最小限の参加者登録サブドメインという同じ仕様を与え、独立してコードを生成させました。その結果がライブで比較されました。</p>
+</div>
+<div class="paragraph">
+<p>どちらのエージェントも、構造的に類似した出力を生成しました。</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>名前とメールアドレスの値オブジェクト</p>
+</li>
+<li>
+<p>コマンド Record</p>
+</li>
+<li>
+<p>アプリケーションサービス</p>
+</li>
+<li>
+<p>リポジトリ</p>
+</li>
+<li>
+<p>ドメイン固有の例外</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>どちらの出力も完璧ではありませんでしたが (一方は Panache を見落とし、どちらも ArchUnit テストを追加しませんでした)、全体の構造は明らかに DDD に準拠していました。Jeremy 氏の教訓は次の通りです。どこに何を配置するかという DDD の明示的な慣習 (アグリゲートがロジックを持ち、リポジトリが永続化を処理し、コマンドがアプリケーションレイヤーから入る) は、コーディングエージェントに従うべき予測可能な足場を提供します。適切に構造化された仕様と DDD の慣習を組み合わせることで、仕様の不十分な CRUD コードベースよりも一貫性のある生成コードが得られます。</p>
+</div>
+<div class="paragraph">
+<p>同氏は、コード生成そのものよりも、詳細な仕様の作成と AI 出力のレビューにより多くの時間を費やすことを推奨しました。また、エージェントの設定に DDD 固有のスキル (プロンプトファイル) を追加することで、ビジネスロジックの正しい配置、値オブジェクトのバリデーション、ArchUnit ルールの遵守といったパターンへの適合性が向上すると指摘しました。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_upcoming">今後の予定</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Jeremy 氏は、この資料に基づいた最新のハンズオンワークショップ (GitHub からクローン可能) を準備中であること、そして 9 月にコロラド州で開催される <a href="https://exploreddd.com/">Explore DDD</a> で Rob Cedor 氏と同じようなワークショップを共同プレゼンすることを発表しました。次回の Quarkus Insights (夏季スケジュールのために 2 週間休みます) では、現実世界での Quarkus について、実際のパフォーマンスメトリクスを交えたレポートを取り上げる予定です。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_key_takeaways">主なまとめ</h2>
+<div class="sectionbody">
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><strong>コマンドはアダプターとアプリケーションコアの間の API である</strong> — あらゆるアダプター (REST、メッセージング、ファイル) は同じコマンドを作成し、同じサービスに渡します。</p>
+</li>
+<li>
+<p><strong>アグリゲートがすべてのビジネスロジックを所有する</strong> — 不変条件、UUID 生成、イベント作成。これらはプレーンな Java オブジェクトであり、コンテナーなしでテスト可能です。</p>
+</li>
+<li>
+<p><strong>永続化の境界は絶対的である</strong> — JPA エンティティーはリポジトリの内部のみに存在し、<code>persistence</code> パッケージの外側からインポートされることはありません。</p>
+</li>
+<li>
+<p><strong>Submission Context パターン</strong> により、アグリゲートはインフラストラクチャーについて知ることなく情報に基づいた判断を下せます。</p>
+</li>
+<li>
+<p><strong>アウトボックスパターン</strong> は、イベントの発行を元のトランザクションから切り離し、イベントの喪失や早すぎる通知を防ぎます。</p>
+</li>
+<li>
+<p><strong>統合イベントとドメインイベントは異なる</strong> — それに応じて名前を付け、パッケージ化してください。</p>
+</li>
+<li>
+<p><strong>バリデーションはあらゆるレイヤーに属する</strong> — 目的はレイヤーごとに異なり、値オブジェクトは入力ソースに関係なく適用されるルールを強制します。</p>
+</li>
+<li>
+<p><strong>ArchUnit がサブドメインの境界を強制する</strong> — テストスイートの一部として機能し、レガシーコードベースでの段階的な導入のための freeze オプションも備えています。</p>
+</li>
+<li>
+<p><strong>DDD の慣習は AI 生成コードの予測可能性を高める</strong> — 構造化された仕様と明示的なパターンにより、異なるエージェント間でも一貫した出力が得られます。</p>
+</li>
+<li>
+<p><strong>DDD をあらゆる場所に適用する必要はない</strong> — 配管レイヤーでは実用的になり、ビジネスロジックの複雑さが正当化される領域にのみ追加の手順 (ceremony) を取っておきましょう。</p>
+</li>
+</ol>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_conclusion">まとめ</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>エピソード 254 は、完全で実行可能なアプリケーションを使用して DDD の議論を具体化しました。call-for-papers のデモは、エピソード 248 で紹介されたパターン (アグリゲート、値オブジェクト、コマンド、ドメインイベント) が、アウトボックスパターンを介したサブドメイン間の連携や強制可能なアーキテクチャールールを含め、リクエストのライフサイクル全体でどのように機能するかを示しています。ライブ AI コーディング実験はタイムリーな視点を加えました。開発チームがコーディングエージェントにより大きく依存するようになるにつれ、DDD の予測可能な構造は、生成されたコードのレビュー性や保守性が必要とされる世界において、その強力な論拠の一つになるかもしれません。</p>
+</div>
+<div class="sect5">
+<h6 id="_watch_the_full_episode_on_the_quarkus_youtube_channel_explore_more_about_ddd_at_domain_driven_design_europe_and_explore_ddd">全編は &lt;a href="https://www.youtube.com/quarkusio"&gt;Quarkus YouTube チャンネル&lt;/a&gt; で視聴できます。DDD については、&lt;a href="https://www.dddeurope.com/"&gt;Domain-Driven Design Europe&lt;/a&gt; や &lt;a href="https://exploreddd.com/"&gt;Explore DDD&lt;/a&gt; でさらに詳しく学ぶことができます。</h6>
+
+</div>
+</div>
+</div>                    </div>
+                    <div class="width-12-12">
+                        <p class="insights-episode-footer"><a href="/insights">See all Quarkus Insights episodes &rsaquo;</a></p>
+                    </div>
+                    <div class="width-12-12"><div class="share-page">
+  <a class="share-linkedin" href="https://www.linkedin.com/shareArticle?mini=true&url=https://quarkus.io/blog/quarkus-insights-254-ddd-hexagonal-architecture-part2/&title=Quarkus%20Insights%20%23254%3A%20Domain-Driven%20Design%20and%20Hexagonal%20Architecture%20-%20Part%202" rel="nofollow" target="_blank" title="Share on LinkedIn">
+    <i class="fa-brands fa-linkedin fa-xl"></i>
+  </a>
+  <a class="share-x" href="https://x.com/intent/tweet?text=Quarkus%20Insights%20%23254%3A%20Domain-Driven%20Design%20and%20Hexagonal%20Architecture%20-%20Part%202&url=https://quarkus.io/blog/quarkus-insights-254-ddd-hexagonal-architecture-part2/&via=quarkusio&related=quarkusio" rel="nofollow" target="_blank" title="Share on X">
+    <i class="fa-brands fa-square-x-twitter fa-xl"></i>
+  </a>
+  <a class="share-facebook" href="https://facebook.com/sharer.php?u=https://quarkus.io/blog/quarkus-insights-254-ddd-hexagonal-architecture-part2/" rel="nofollow" target="_blank" title="Share on Facebook">
+    <i class="fa-brands fa-square-facebook fa-xl"></i>
+  </a>
+  <a class="share-reddit" href="http://www.reddit.com/submit?url=https://quarkus.io/blog/quarkus-insights-254-ddd-hexagonal-architecture-part2/" onclick="window.open(this.href, 'pop-up', 'left=20,top=20,width=900,height=500,toolbar=1,resizable=0'); return false;" title="Share on Reddit" >
+    <i class="fa-brands fa-square-reddit fa-xl"></i>
+  </a>
+  <a class="share-email" href="mailto:?subject=Quarkus%20Insights%20%23254%3A%20Domain-Driven%20Design%20and%20Hexagonal%20Architecture%20-%20Part%202&amp;body=Quarkus%20Insights%20%23254%3A%20Domain-Driven%20Design%20and%20Hexagonal%20Architecture%20-%20Part%202%20https://quarkus.io/blog/quarkus-insights-254-ddd-hexagonal-architecture-part2/" title="Share via Email" >
+    <i class="fa-solid fa-envelope fa-xl"></i>
+  </a>
+</div>
+</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="post-page grid-wrapper">
+    <div class="width-8-12 width-12-12-m doc-content">
+        <script src="https://giscus.app/client.js"
+                data-repo="quarkusio/quarkus"
+                data-repo-id="MDEwOlJlcG9zaXRvcnkxMzk5MTQ5MzI="
+                data-category="Quarkus Blog/Website"
+                data-category-id="DIC_kwDOCFbutM4CAFFV"
+                data-mapping="og:title"
+                data-reactions-enabled="1"
+                data-emit-metadata="0"
+                data-theme="preferred_color_scheme"
+                data-lang="en"
+                crossorigin="anonymous"
+                async>
+        </script>
+    </div>
+</div>
+
+
+
+
+
+
+
+
+
+</div>
+
+<div class="content project-footer">
+  <div class="footer-section">
+    <div class="logo-wrapper">
+      <a href="/"><img loading="lazy" src="/assets/images/quarkus_logo_horizontal_rgb_reverse.svg" class="project-logo" title="Quarkus" alt="Quarkus"></a>
+    </div>
+  </div>
+  <div class="grid-wrapper">
+    <p class="grid__item width-3-12">Quarkus is open. All dependencies of this project are available under the <a href='https://www.apache.org/licenses/LICENSE-2.0' target='_blank'>Apache Software License 2.0</a> or compatible license. <i class='fab fa-creative-commons'></i><i class='fab fa-creative-commons-by'></i> <a href='https://creativecommons.org/licenses/by/3.0/' target='_blank'>CC by 3.0</a><br /><br />This website was built with <a href='https://iamroq.dev/' target='_blank'>Roq</a> on Quarkus, is hosted on <a href='https://pages.github.com/' target='_blank'>GitHub Pages</a> and is completely open source. If you want to make it better, <a href='https://github.com/quarkusio/quarkusio.github.io' target='_blank'>fork the website</a> and show us what you’ve got.</p>
+
+      <div class="width-1-12 project-links">
+        <span>ナビゲーション</span>
+        <ul class="footer-links">
+            <li><a href="/" target="_blank">ホーム</a></li>
+            <li><a href="/about" target="_blank">Quarkusについて</a></li>
+            <li><a href="/blog" target="_blank">ブログ</a></li>
+            <li><a href="/insights" target="_blank">ポッドキャスト</a></li>
+            <li><a href="/events" target="_blank">イベント</a></li>
+            <li><a href="/newsletter" target="_blank">ニュースレター</a></li>
+            <li><a href="/userstories" target="_blank">ユーザーストーリー</a></li>
+            <li><a href="https://github.com/orgs/quarkusio/projects/13/views/1" target="_blank">ロードマップ</a></li>
+            <li><a href="/releases" target="_blank">Releases</a></li>
+            <li><a href="/security" target="_blank">セキュリティ&nbsp;ポリシー</a></li>
+            <li><a href="/usage" target="_blank">使用方法</a></li>
+            <li><a href="/brand" target="_blank">ブランド</a></li>
+            <li><a href="/desktopwallpapers" target="_blank">壁紙</a></li>
+            <li><a href="https://www.redhat.com/en/about/privacy-policy" target="_blank">プライバシーポリシー</a></li>
+            <li><a href="/sitemap" target="_blank">Sitemap</a></li>
+        </ul>
+      </div>
+      <div class="width-1-12 project-links">
+        <span>フォローする</span>
+        <ul class="footer-links">
+            <li><a href="https://x.com/quarkusio" target="_blank">X</a></li>
+            <li><a href="https://bsky.app/profile/quarkus.io" target="_blank">Bluesky</a></li>
+            <li><a rel="me" href="https://fosstodon.org/@quarkusio" target="_blank">Mastodon</a></li>
+            <li><a href="https://www.threads.com/@quarkusio" target="_blank">Threads</a></li>
+            <li><a href="https://www.facebook.com/quarkusio" target="_blank">Facebook</a></li>
+            <li><a href="https://www.linkedin.com/company/quarkusio/" target="_blank">Linkedin</a></li>
+            <li><a href="https://www.youtube.com/channel/UCaW8QG_QoIk_FnjLgr5eOqg" target="_blank">Youtube</a></li>
+            <li><a href="https://www.tiktok.com/@quarkusio" target="_blank">TikTok</a></li>
+            <li><a href="https://www.instagram.com/quarkusio" target="_blank">Instagram</a></li>
+            <li><a href="https://github.com/quarkusio" target="_blank">GitHub</a></li>
+        </ul>
+      </div>
+      <div class="width-2-12 project-links">
+        <span>ヘルプ</span>
+        <ul class="footer-links">
+            <li><a href="/support" target="_blank">サポート</a></li>
+            <li><a href="/guides" target="_blank">ガイド</a></li>
+            <li><a href="/faq" target="_blank">FAQ</a></li>
+            <li><a href="/get-started" target="_blank">入門</a></li>
+            <li><a href="https://stackoverflow.com/questions/tagged/quarkus" target="_blank">Stack Overflow</a></li>
+            <li><a href="https://github.com/quarkusio/quarkus/discussions" target="_blank">ディスカッション</a></li>
+            <li><a href="https://groups.google.com/forum/#!forum/quarkus-dev" target="_blank">開発メーリングリスト</a></li>
+            <li><a href="https://stats.uptimerobot.com/ze1PfweT2p" target="_blank">Quarkus サービスステータス</a></li>
+        </ul>
+      </div>
+      <div class="width-1-12 project-links">
+        <span>言語</span>
+        <ul class="footer-links">
+            <li><a href=" https://quarkus.io/ " target="_blank">English</a></li>
+            <li><a href="https://pt.quarkus.io/" target="_blank">ポルトガル語 &nbsp;(ブラジル)</a></li>
+            <li><a href=" https://es.quarkus.io/ " target="_blank">Español</a></li>
+            <li><a href="https://cn.quarkus.io/" target="_blank">简体中文</a></li>
+            <li><a href=" https://ja.quarkus.io/ " target="_blank">日本語</a></li>
+        </ul>
+      </div>
+
+      <div class="width-4-12 more-links">
+        <span>Quarkusはコミュニティプロジェクトで構成されています</span>
+        <ul class="footer-links">
+            <li><a href="https://vertx.io/" target="_blank">Eclipse Vert.x</a></li>
+            <li><a href="https://smallrye.io" target="_blank">SmallRye</a></li>
+            <li><a href="https://hibernate.org" target="_blank">Hibernate ORM</a></li>
+            <li><a href="https://netty.io" target="_blank">Netty</a></li>
+            <li><a href="https://resteasy.github.io" target="_blank">RESTEasy</a></li>
+            <li><a href="https://camel.apache.org" target="_blank">Apache Camel</a></li>
+            <li><a href="https://microprofile.io" target="_blank">Eclipse MicroProfile</a></li>
+            <li><a href="https://code.quarkus.io/" target="_blank">その他多数...</a></li>
+        </ul>
+      </div>
+  </div>
+</div>
+<div class="content cf-footer">
+  <div class="flexcontainer">
+    <div class="cf-logo">
+      <a class="cf-logo" href="https://www.commonhaus.org/" target="_blank"><img loading="lazy" src="https://raw.githubusercontent.com/commonhaus/artwork/main/foundation/brand/svg/CF_logo_horizontal_single_reverse.svg" alt="Commonhaus Foundation logo"/></a>
+    </div>
+    <div class="license">
+      Copyright © <a href="/">Quarkus</a>. All rights reserved. For details on our trademarks, please visit our <a href="https://www.commonhaus.org/policies/trademark-policy/">Trademark Policy</a> and <a href="https://www.commonhaus.org/trademarks/">Trademark List</a>. Trademarks of third parties are owned by their respective holders and their mention here does not suggest any endorsement or association.
+    </div>
+  </div>
+</div>
+
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/2.1.4/jquery.min.js" integrity="sha384-8gBf6Y4YYq7Jx97PIqmTwLPin4hxIzQw5aDmUg/DDhul9fFpbbLcLh3nTIIDJKhx" crossorigin="anonymous"></script>
+<script type="text/javascript" src="/assets/javascript/mobile-nav.js"></script>
+<script type="text/javascript" src="/assets/javascript/scroll-down.js"></script>
+<script src="/guides/javascript/config.js" type="text/javascript"></script>
+<script src="/assets/javascript/guides-version-dropdown.js" type="text/javascript"></script>
+<script src="/assets/javascript/guide-nav-drawer.js" type="text/javascript"></script>
+<script src="/assets/javascript/guide-toc-scroll.js" type="text/javascript"></script>
+<script src="/assets/javascript/back-to-top.js" type="text/javascript"></script>
+<script src="/assets/javascript/clipboard.min.js" type="text/javascript"></script>
+<script src="/assets/javascript/copy.js" type="text/javascript"></script>
+<script src="/assets/javascript/asciidoc-tabs.js" type="text/javascript"></script>
+<script src="/assets/javascript/future-date.js" type="text/javascript"></script>
+<script src="/assets/javascript/randomize.js" type="text/javascript"></script>
+<script src="/assets/javascript/time.js" type="text/javascript"></script>
+</body>
+
+</html>

@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+
+
+
+    <title>Quarkus Insights #258: Quarkus Feature Flags - Quarkus</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="
+  connect-src 'self' https://analytics.ossupstream.org/ https://search.quarkus.io https://ajax.googleapis.com;
+  script-src 'self' 'unsafe-inline' 'unsafe-eval'
+      
+      https://app.requestly.io/
+      jsonip.com
+      https://ajax.googleapis.com
+      https://use.fontawesome.com
+      http://www.youtube.com
+      https://giscus.app
+      https://analytics.ossupstream.org/
+      https://app.mailjet.com;
+
+  style-src 'self' https://fonts.googleapis.com https://use.fontawesome.com;
+  img-src 'self' * data:;
+  media-src 'self';
+  frame-src https://www.youtube.com https://player.restream.io https://app.mailjet.com http://xy0p2.mjt.lu https://mj.quarkus.io https://giscus.app;
+  base-uri 'none';
+  object-src 'none';
+  form-action 'none';
+  font-src 'self' https://use.fontawesome.com https://fonts.gstatic.com;" />
+    <script src="/assets/javascript/highlight.pack.js" type="text/javascript"></script>
+    <meta name="description" content="Martin Kouba joins host Georgios Andrianakis to introduce Quarkus Feature Flags, a lightweight, idiomatic extension for dynamic feature evaluation. Learn how to manage runtime kill switches, gradual rollouts, and multi-tenant flags using CDI beans, Dev UI, Qute templates, and Hibernate ORM.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@QuarkusIO">
+    <meta name="twitter:creator" content="@QuarkusIO">
+    <meta property="og:url" content="https://quarkus.io/blog/quarkus-insights-258-quarkus-feature-flags/" />
+    <meta property="og:title" content="Quarkus Insights #258: Quarkus Feature Flags" />
+    <meta property="og:description" content="Martin Kouba joins host Georgios Andrianakis to introduce Quarkus Feature Flags, a lightweight, idiomatic extension for dynamic feature evaluation. Learn how to manage runtime kill switches, gradual rollouts, and multi-tenant flags using CDI beans, Dev UI, Qute templates, and Hibernate ORM." />
+    <meta property="og:image" content="https://quarkus.io/assets/images/quarkus_card.png" />
+    <link rel="canonical" href="https://quarkus.io/blog/quarkus-insights-258-quarkus-feature-flags/">
+    <link rel="shortcut icon" type="image/png" href="/favicon.ico" >
+    <link rel="stylesheet" href="/guides/stylesheet/config.css" />
+    <script type="module" src="/static/bundle/app-UNQQD6ED.js"></script>
+      <link rel="stylesheet" href="/static/bundle/app-ZVWIIDQN.css" />
+    <link rel="stylesheet" href="https://use.fontawesome.com/releases/v6.5.2/css/all.css" crossorigin="anonymous">
+    <link rel="alternate" type="application/rss+xml"  href="/feed.xml" title="Quarkus - Supersonic Subatomic Java">
+
+  <!-- SEO ALTERNATES -->
+  <link rel="alternate" type="text/markdown" href="https://quarkus.io/blog/quarkus-insights-258-quarkus-feature-flags/index.md" />
+    <script src="/assets/javascript/hl.js" type="text/javascript"></script>
+    <link rel="alternate" hreflang="x-default" href="https://quarkus.io/" />
+    <script src="/assets/javascript/tracking.js"></script>
+    <script src="/assets/javascript/colormode.js" type="text/javascript"></script>
+
+</head>
+
+<body class="post">
+
+<div class="nav-wrapper">
+  <div class="grid-wrapper">
+    <div class="width-12-12">
+      <input type="checkbox" id="checkbox" />
+      <nav id="main-nav" class="main-nav">
+        <div class="logo-wrapper">
+           <a href="/"><img src="/assets/images/quarkus_logo_horizontal_rgb_600px_reverse.webp" class="project-logo" title="Quarkus" alt="Quarkus"></a>
+        </div>
+    <label class="nav-toggle" for="checkbox">
+      <i class="fa fa-bars"></i>
+    </label>
+    <ul id="menu" class="menu">
+      <li class="dropdown">
+        <span>Why<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/about" class="">WHAT IS QUARKUS?</a></li>
+          <li><a href="/developer-joy" class="">DEVELOPER JOY</a></li>
+          <li><a href="/performance" class="">PERFORMANCE</a></li>
+          <li><a href="/kubernetes-native" class="">KUBERNETES NATIVE</a></li>
+          <li><a href="/standards" class="">STANDARDS</a></li>
+          <li><a href="/versatility" class="">VERSATILITY</a></li>
+          <li><a href="/container-first" class="">CONTAINER FIRST</a></li>
+          <li class="tertiarydropdown">
+            <span>USING SPRING?<i class="fas fa-chevron-down"></i></span>
+            <ul class="tertiarymenu">
+              <li><a href="/spring" class="">SPRING OVERVIEW</a></li>
+              <li><a href="/spring/migrate/" class="">MIGRATE TO QUARKUS</a></li>
+            </ul>
+          </li>
+          <li class="tertiarydropdown">
+            <span>AI<i class="fas fa-chevron-down"></i></span>
+            <ul class="tertiarymenu">
+              <li><a href="/ai" class="">AI OVERVIEW</a></li>
+              <li><a href="/java-for-ai" class="">JAVA FOR AI</a></li>
+              <li><a href="/quarkus-for-ai" class="">WHY QUARKUS FOR AI</a></li>
+              <li><a href="/ai-blueprints" class="">AI BLUEPRINTS</a></li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+      <li class="dropdown">
+        <span>Learn<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/get-started" class="">GET STARTED</a></li>
+          <li><a href="/guides" class="">DOCUMENTATION</a></li>
+          <li><a href="/releases/" class="">RELEASES</a></li>
+          <!-- Note that quarkus.io is hardcoded here, because the almanac is served from quarkusio/almanac, not by this site (nor by its pt, es, cn and ja sites) -->
+          <li><a href="https://quarkus.io/almanac/" class="">RELEASE ALMANAC</a></li>
+          <li><a href="/userstories/" class="">USER STORIES</a></li>  
+          <li><a href="/qtips" class="">"Q" TIP VIDEOS</a></li>          
+          <li><a href="/books" class="">BOOKS</a></li>
+          <li><a href="/workshops" class="">WORKSHOPS</a></li>
+          </ul>
+      </li>
+      <li class="dropdown">
+        <span>Extensions<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <!-- Note that quarkus.io is hardcoded here, because it is the only url which supports extensions -->
+          <li><a href="https://quarkus.io/extensions/" class="">BROWSE EXTENSIONS</a></li>
+          <li><a href="/faq/#what-is-a-quarkus-extension" class="">USE EXTENSIONS</a></li>
+          <li><a href="/guides/writing-extensions" class="">CREATE EXTENSIONS</a></li>
+          <li><a href="https://hub.quarkiverse.io" class="">SHARE EXTENSIONS</a></li>
+        </ul>
+      </li>
+      <li class="dropdown">
+        <span>Community<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/support/" class="">SUPPORT</a></li>
+          <li><a href="/blog" class="active">BLOG</a></li>
+          <li><a href="/discussion" class="">DISCUSSION</a></li>
+          <li><a href="/working-groups" class="">WORKING GROUPS</a></li>
+          <li><a href="/insights" class="">PODCAST</a></li>
+          <li><a href="/events" class="">EVENTS</a></li>
+          <li><a href="/newsletter" class="">NEWSLETTER</a></li>
+          <li><a href="https://github.com/orgs/quarkusio/projects/13/views/1" class="">ROADMAP</a></li>
+          <li><a href="/benefactors" class="">BENEFACTORS</a></li>
+          </ul>
+      </li>
+      <li>
+        <a href="https://code.quarkus.io" class="button-cta secondary white">START CODING</a>
+      </li>
+      <li class="dropdown">
+        <span><i class="fas fa-globe langicon"></i><i class="fas fa-chevron-down"></i></span>
+        <ul class="submenu">
+          <li><a href="https://quarkus.io/blog/quarkus-insights-258-quarkus-feature-flags/" >OFFICIAL (ENGLISH)</a></li>
+          <li><a href="https://pt.quarkus.io/blog/quarkus-insights-258-quarkus-feature-flags/">PORTUGUÊS (BR)</a></li>
+          <li><a href="https://es.quarkus.io/blog/quarkus-insights-258-quarkus-feature-flags/">ESPAÑOL</a></li>
+          <li><a href="https://cn.quarkus.io/blog/quarkus-insights-258-quarkus-feature-flags/">简体中文</a></li>
+          <li><a href="https://ja.quarkus.io/blog/quarkus-insights-258-quarkus-feature-flags/">日本語</a></li>
+          </ul>
+      </li>
+      <li>
+        <button type="button" class="modeswitcher" id='theme-toggle'><i class="fas fa-sun" aria-hidden="true"></i><i class="fas fa-moon" aria-hidden="true"></i><i class="fas fa-cog" aria-hidden="true"></i></button>
+      </li>
+    </ul>
+      </nav>
+    </div>
+  </div>
+</div>
+<div class="content">
+<div class="full-width-breadcrumb-bg align-self">
+    <div class="width-12-12">
+        <p class="returnlink"><a href="/blog">Blog</a> <i class="fas fa-chevron-right"></i> Quarkus Insights #258: Quarkus Feature Flags</p>
+    </div>
+</div>
+
+<div class="post-page grid-wrapper">
+    <div class="width-8-12 width-12-12-m doc-content">
+        <div class="grid-wrapper">
+            <div class="width-12-12">
+                <div class="post-date">
+                    September 07, 2026
+                    <span class="tags"><a href="/blog/tag/quarkus-insights">#quarkus-insights</a></span>
+                </div>
+                <h1 class="post-title">Quarkus Insights #258: Quarkus Feature Flags</h1>
+                <div class="grid-wrapper">
+                    <div class="width-12-12 byline-wrapper">
+                        <div class="byline">
+                            
+                            <img class="headshot" src="https://www.gravatar.com/avatar/79a19dd43fbe2d3767ec71aba84d5ed0" alt="James Cobb avatar">
+                            <a href="/author/jcobb">James Cobb</a>
+                        </div>
+                    </div>
+                    <div class="width-12-12">
+                        <p class="insights-episode">
+                            <i class="fas fa-video"></i>
+                            Summary of Quarkus Insights <a href="https://www.youtube.com/watch?v=IFRmn-Uhyvg" target="_blank" rel="noopener">episode #258</a>
+                        </p>
+                    </div>
+                    <div class="width-12-12">
+<div class="paragraph">
+<p>この要約は AI を使用して生成され、人間によってレビューされました。詳細については <a href="https://youtube.com/live/IFRmn-Uhyvg">動画を視聴</a> してください。</p>
+</div>
+<div class="sect1">
+<h2 id="_quarkus_insights_258_quarkus_feature_flags">Quarkus Insights #258: Quarkus Feature Flags</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>フィーチャーフラグは現代のソフトウェアエンジニアリングにおいて不可欠なツールであり、機能の切り替え、段階的な変更の展開、実行時のキルスイッチによる本番障害の軽減を可能にします。 <a href="https://openfeature.dev/">OpenFeature</a> や <a href="https://www.getunleash.io/">Unleash</a> のような堅牢なエコシステムソリューションが存在する一方で、エンタープライズ開発者は、重い外部インフラへの依存なしに動的な設定を評価するための、よりシンプルで 「Quarkus らしい」 方法を求めることがよくあります。</p>
+</div>
+<div class="paragraph">
+<p>エピソード 258 では、ホストの Georgios Andrianakis が Quarkus コア開発者の Martin Kouba を迎え、 <strong>Quarkus Feature Flags</strong> を紹介します。これは、統一された API、充実した <a href="https://jakarta.ee/specifications/cdi/">CDI</a> 統合、およびデータベースを利用したフラグ、セキュリティアイデンティティーコンテキスト、サーバーサイドレンダリングの標準サポートを提供する、軽量で拡張可能なエクステンションです。</p>
+</div>
+<iframe width="560" height="315" src="https://www.youtube.com/embed/IFRmn-Uhyvg" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_quarkus_news">Quarkus ニュース</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Georgios は、手短な運営アップデートから配信を開始しました。</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>セキュリティーリリース</strong>: オープンソースリポジトリ全体で自動コーディングエージェントによって発見された CVE への対応として、新しいメンテナンスおよびパッチリリースが公開されました。対象は <code>3.39.2</code>、および LTS リリースの <code>3.33.2</code> と <code>3.27.5.2</code> です。</p>
+</li>
+<li>
+<p><strong>Quarkus 4 の今後の展望</strong>: 主要なアーキテクチャーの進化と移行ガイダンスを含む Quarkus 4 の最初のアルファ/プレビュー版は、月末に向けたリリースを目指しています。</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_why_quarkus_feature_flags">なぜ Quarkus Feature Flags なのか</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Quarkus はすでに OpenFeature (<code>quarkus-openfeature</code>) や Unleash (<code>quarkus-unleash</code>) の統合エクステンションを提供しています。しかし、Martin は専用のファーストクラスのフィーチャーフラグエクステンションを構築した動機について説明しました。</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>インフラストラクチャーのオーバーヘッドがゼロ</strong>: 外部のフラグ管理サーバーや有料の SaaS サブスクリプションを必要とせず、アプリケーション内で直接開始できます。</p>
+</li>
+<li>
+<p><strong>密接な Quarkus 統合</strong>: CDI Bean、Dev UI での検査/編集、 <a href="https://hibernate.org/orm/">Hibernate ORM</a> エンティティー、および <a href="https://quarkus.io/guides/qute">Qute</a> サーバーサイドテンプレートなどのネイティブな Quarkus パラダイムを活用できます。</p>
+</li>
+<li>
+<p><strong>動的な実行時評価 vs 静的な設定</strong>: ビルド時または起動時に解決される標準的な <a href="https://microprofile.io/specifications/microprofile-config/">MicroProfile Config</a> 設定プロパティーとは異なり、フィーチャーフラグは実行時のコンテキスト (例: 認証されたユーザーのアイデンティティー、時刻、クライアント IP、またはデータベースレコード) に基づいて、リクエストごとに動的に評価されます。</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_core_architecture_flags_providers_and_evaluators">コアアーキテクチャー: フラグ、プロバイダー、およびエバリュエーター</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Quarkus Feature Flags のモデルは、3 つの主要な概念に基づいて構築されています。</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 75%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">コンポーネント</th>
+<th class="tableblock halign-left valign-top">目的</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong><code>Flag</code></strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">一意の <code>String</code> 名で識別される機能トグルを表します。 <code>Boolean</code>、 <code>String</code>、 <code>Integer</code>、 <code>BigDecimal</code> の各型と、カスタムメタデータ設定をサポートします。</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong><code>FlagProvider</code></strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">フラグのソース (例: リレーショナルデータベース、静的なコードアノテーション、設定ファイル、またはリモートサービス)。プロバイダーは、キャッシュルール (有効期間 / TTL など) を設定できます。</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong><code>FlagEvaluator</code></strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">コンテキストパラメーター (例: パーセンテージ展開、ユーザーロール、タイムゾーン) に基づいてフラグの実行時の値を計算する動的エンジン。</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>すべてのサービスプロバイダーインターフェイス (SPI) は、 <code>@Identifier</code> 修飾子でアノテートされた標準の CDI Bean であり、アプリケーション開発者やエクステンション作成者が容易に発見およびカスタマイズできるようになっています。さらに、SPI 実装は内部で非ブロッキングな <a href="https://smallrye.io/smallrye-mutiny/">Mutiny</a> の <code>Uni</code> 型を利用しており、リアクティブ環境やイベントループ環境でのシームレスな実行を保証します。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_key_modules_integrations">主要なモジュールと統合</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Quarkus Feature Flags は、標準でモジュール式のビルディングブロックを提供します。</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>Hibernate ORM / Panache</strong>: シンプルなアノテーション (<code>@DBFlag</code>) を使用して、JPA エンティティーをフラグソースとして公開します。</p>
+</li>
+<li>
+<p><strong>セキュリティ統合</strong>: 組み込みのエバリュエーターが、アクティブな <code>SecurityIdentity</code> に対してフラグを解決します (例: 段階的なパーセンテージ展開のためのユーザー名のハッシュ化)。</p>
+</li>
+<li>
+<p><strong>Qute テンプレートエンジン</strong>: <code>{if flag:isEnabled('flag-id')}</code> または文字列ルックアップを介して、HTML/Qute テンプレート内で直接条件付きレンダリングを行います。</p>
+</li>
+<li>
+<p><strong>Cron / スケジューリング</strong>: cron 式に基づいて機能を有効または無効にします (例: 特定の営業時間や曜日のみ有効にする)。</p>
+</li>
+<li>
+<p><strong>OpenFeature SPI ブリッジ</strong>: 必要に応じて OpenFeature 準拠のための基本的なブリッジを提供します。</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_live_demo_flags_in_action">ライブデモ: フラグの活用</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Martin は、 <a href="https://github.com/mkouba/flags-insights">GitHub: mkouba/flags-insights</a> で公開されているサンプルアプリケーションを使用してライブデモを行いました。デモでは、複数の実用的なフィーチャーフラグパターンが示されました。</p>
+</div>
+<div class="sect2">
+<h3 id="_1_database_backed_feature_switches_dev_ui">1. データベース駆動の機能スイッチと Dev UI</h3>
+<div class="paragraph">
+<p>データベーステーブルにマッピングされた Panache エンティティーを使用して、Martin は告知バナーの有効化と無効化を実演しました。 Quarkus Dev UI では、開発者は登録されているすべてのフラグを検査し、メタデータを表示し、アプリケーションの再起動やコードの再デプロイなしにデータベースの値をライブで変更できます。設定可能な TTL キャッシュにより、評価のたびにデータベースに負荷がかかるのを防ぎます。</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_2_gradual_rollouts_with_security_identity">2. セキュリティアイデンティティーによる段階的な展開</h3>
+<div class="paragraph">
+<p>ベータ機能を段階的にリリースするために、エバリュエーター (<code>quarkus-security-username-rollout</code>) はログインユーザーのアイデンティティーを使用して、ユーザーが設定された展開率 (例: 50%) に含まれるかどうかを判断します。実行時に展開率のメタデータを変更することで、ユーザーベース全体にアクセスを動的に拡大できます。</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_3_code_first_flags_via_bytecode_transformation">3. バイトコード変換によるコードファーストなフラグ</h3>
+<div class="paragraph">
+<p>軽量なユースケースでは、開発者は静的フィールドやメソッドを <code>@RegisterFlag</code> でアノテートできます。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">public class TipsFlags {
+    @RegisterFlag
+    public static int dashboardTipsShown = 3;
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Quarkus はビルド時にクラスのバイトコードを変換し、静的フィールドへの読み取りが自動的に動的フラグ評価ランタイムに委譲されるようにします。</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_4_custom_evaluators_security_augmentation">4. カスタムエバリュエーターとセキュリティオーグメンテーション</h3>
+<div class="paragraph">
+<p>Martin は、ユーザーのタイムゾーン (カスタム <code>SecurityIdentityAugmentor</code> を介して <code>SecurityIdentity</code> にオーグメンテーションされたもの) をチェックして、ライトとダークの CSS テーマを自動的に切り替えるカスタム <code>ThemeFlagEvaluator</code> の実装方法を示しました。</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_5_emergency_maintenance_kill_switch_with_vert_x_routes">5. Vert.x ルートを使用した緊急メンテナンスキルスイッチ</h3>
+<div class="paragraph">
+<p><a href="https://vertx.io/">Eclipse Vert.x</a> HTTP ルートフィルター内でプログラムによる <code>Flags</code> インジェクション API を使用し、Martin はファイルシステムのトリガーファイルの存在をチェックし、受信トラフィックを即座に HTTP 503 レスポンスで遮断する緊急メンテナンスモードを実演しました。</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_key_takeaways">主な要点</h2>
+<div class="sectionbody">
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><strong>軽量かつ慣用的</strong>: 外部マイクロサービスやサードパーティの SaaS インフラのオーバーヘッドなしに、動的なフィーチャーフラグ評価を提供します。</p>
+</li>
+<li>
+<p><strong>動的なコンテキスト評価</strong>: 固定された起動時の設定ではなく、呼び出し元のコンテキスト (セキュリティアイデンティティー、時刻、カスタムメタデータ) を使用して実行時にフラグを評価します。</p>
+</li>
+<li>
+<p><strong>ファーストクラスの Dev UI サポート</strong>: 開発中にブラウザーから直接、データベースや設定フラグを検査、デバッグ、更新できます。</p>
+</li>
+<li>
+<p><strong>CDI とリアクティブの基盤の上に構築</strong>: フラグプロバイダーとエバリュエーターは Mutiny の <code>Uni</code> インスタンスを返す CDI Bean であり、拡張が容易です。</p>
+</li>
+<li>
+<p><strong>複数のフラグ型</strong>: boolean スイッチ、数値制限、文字列セレクター、および 10 進数のしきい値をサポートします。</p>
+</li>
+<li>
+<p><strong>コードファーストの利便性</strong>: 静的フィールドで <code>@RegisterFlag</code> を使用することで、Quarkus にバイトコード変換と評価の仕組みを自動的に任せることができます。</p>
+</li>
+<li>
+<p><strong>組み込みキャッシュ</strong>: 組み込みの TTL キャッシュサポートにより、リレーショナルデータベースや外部バックエンドを冗長な評価オーバーヘッドから保護します。</p>
+</li>
+<li>
+<p><strong>シームレスな Qute 統合</strong>: サーバーサイドテンプレート内でフィーチャーフラグを直接評価し、条件付きの UI レンダリングが可能です。</p>
+</li>
+<li>
+<p><strong>拡張可能な SPI</strong>: カスタムデータベース、 <a href="https://aws.amazon.com/systems-manager/features/#Parameter_Store">AWS Systems Manager Parameter Store</a>、 <a href="https://www.consul.io/">HashiCorp Consul</a>、またはカスタム REST バックエンドと簡単に統合できます。</p>
+</li>
+<li>
+<p><strong>コミュニティーのフィードバック駆動</strong>: エクステンションは、今後のロードマップ強化の指針とするため、コミュニティーのフィードバック、バグレポート、およびユースケースを積極的に収集しています。</p>
+</li>
+</ol>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_conclusion">まとめ</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Quarkus Feature Flags は、コードファーストなアノテーションのシンプルさと、動的で CDI 駆動の実行時エバリュエーターの強力さのバランスを取り、クリーンで開発者に優しい機能トグルのアプローチをもたらします。クイックなキルスイッチ、ユーザーセグメント化されたカナリアリリース、またはデータベース駆動の動的な設定のいずれが必要な場合でも、このエクステンションは Quarkus プログラミングモデルに自然に適合します。</p>
+</div>
+<div class="sect5">
+<h6 id="_watch_the_full_episode_on_the_quarkus_youtube_channel_you_can_explore_the_sample_project_code_on_github_mkoubaflags_insights">&lt;a href="https://www.youtube.com/quarkusio"&gt;Quarkus YouTube チャンネル&lt;/a&gt; でエピソードの全編を視聴できます。サンプルプロジェクトのコードは &lt;a href="https://github.com/mkouba/flags-insights"&gt;GitHub: mkouba/flags-insights&lt;/a&gt; で確認できます。</h6>
+
+</div>
+</div>
+</div>                    </div>
+                    <div class="width-12-12">
+                        <p class="insights-episode-footer"><a href="/insights">See all Quarkus Insights episodes &rsaquo;</a></p>
+                    </div>
+                    <div class="width-12-12"><div class="share-page">
+  <a class="share-linkedin" href="https://www.linkedin.com/shareArticle?mini=true&url=https://quarkus.io/blog/quarkus-insights-258-quarkus-feature-flags/&title=Quarkus%20Insights%20%23258%3A%20Quarkus%20Feature%20Flags" rel="nofollow" target="_blank" title="Share on LinkedIn">
+    <i class="fa-brands fa-linkedin fa-xl"></i>
+  </a>
+  <a class="share-x" href="https://x.com/intent/tweet?text=Quarkus%20Insights%20%23258%3A%20Quarkus%20Feature%20Flags&url=https://quarkus.io/blog/quarkus-insights-258-quarkus-feature-flags/&via=quarkusio&related=quarkusio" rel="nofollow" target="_blank" title="Share on X">
+    <i class="fa-brands fa-square-x-twitter fa-xl"></i>
+  </a>
+  <a class="share-facebook" href="https://facebook.com/sharer.php?u=https://quarkus.io/blog/quarkus-insights-258-quarkus-feature-flags/" rel="nofollow" target="_blank" title="Share on Facebook">
+    <i class="fa-brands fa-square-facebook fa-xl"></i>
+  </a>
+  <a class="share-reddit" href="http://www.reddit.com/submit?url=https://quarkus.io/blog/quarkus-insights-258-quarkus-feature-flags/" onclick="window.open(this.href, 'pop-up', 'left=20,top=20,width=900,height=500,toolbar=1,resizable=0'); return false;" title="Share on Reddit" >
+    <i class="fa-brands fa-square-reddit fa-xl"></i>
+  </a>
+  <a class="share-email" href="mailto:?subject=Quarkus%20Insights%20%23258%3A%20Quarkus%20Feature%20Flags&amp;body=Quarkus%20Insights%20%23258%3A%20Quarkus%20Feature%20Flags%20https://quarkus.io/blog/quarkus-insights-258-quarkus-feature-flags/" title="Share via Email" >
+    <i class="fa-solid fa-envelope fa-xl"></i>
+  </a>
+</div>
+</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="post-page grid-wrapper">
+    <div class="width-8-12 width-12-12-m doc-content">
+        <script src="https://giscus.app/client.js"
+                data-repo="quarkusio/quarkus"
+                data-repo-id="MDEwOlJlcG9zaXRvcnkxMzk5MTQ5MzI="
+                data-category="Quarkus Blog/Website"
+                data-category-id="DIC_kwDOCFbutM4CAFFV"
+                data-mapping="og:title"
+                data-reactions-enabled="1"
+                data-emit-metadata="0"
+                data-theme="preferred_color_scheme"
+                data-lang="en"
+                crossorigin="anonymous"
+                async>
+        </script>
+    </div>
+</div>
+
+
+
+
+
+
+
+
+
+</div>
+
+<div class="content project-footer">
+  <div class="footer-section">
+    <div class="logo-wrapper">
+      <a href="/"><img loading="lazy" src="/assets/images/quarkus_logo_horizontal_rgb_reverse.svg" class="project-logo" title="Quarkus" alt="Quarkus"></a>
+    </div>
+  </div>
+  <div class="grid-wrapper">
+    <p class="grid__item width-3-12">Quarkus is open. All dependencies of this project are available under the <a href='https://www.apache.org/licenses/LICENSE-2.0' target='_blank'>Apache Software License 2.0</a> or compatible license. <i class='fab fa-creative-commons'></i><i class='fab fa-creative-commons-by'></i> <a href='https://creativecommons.org/licenses/by/3.0/' target='_blank'>CC by 3.0</a><br /><br />This website was built with <a href='https://iamroq.dev/' target='_blank'>Roq</a> on Quarkus, is hosted on <a href='https://pages.github.com/' target='_blank'>GitHub Pages</a> and is completely open source. If you want to make it better, <a href='https://github.com/quarkusio/quarkusio.github.io' target='_blank'>fork the website</a> and show us what you’ve got.</p>
+
+      <div class="width-1-12 project-links">
+        <span>ナビゲーション</span>
+        <ul class="footer-links">
+            <li><a href="/" target="_blank">ホーム</a></li>
+            <li><a href="/about" target="_blank">Quarkusについて</a></li>
+            <li><a href="/blog" target="_blank">ブログ</a></li>
+            <li><a href="/insights" target="_blank">ポッドキャスト</a></li>
+            <li><a href="/events" target="_blank">イベント</a></li>
+            <li><a href="/newsletter" target="_blank">ニュースレター</a></li>
+            <li><a href="/userstories" target="_blank">ユーザーストーリー</a></li>
+            <li><a href="https://github.com/orgs/quarkusio/projects/13/views/1" target="_blank">ロードマップ</a></li>
+            <li><a href="/releases" target="_blank">Releases</a></li>
+            <li><a href="/security" target="_blank">セキュリティ&nbsp;ポリシー</a></li>
+            <li><a href="/usage" target="_blank">使用方法</a></li>
+            <li><a href="/brand" target="_blank">ブランド</a></li>
+            <li><a href="/desktopwallpapers" target="_blank">壁紙</a></li>
+            <li><a href="https://www.redhat.com/en/about/privacy-policy" target="_blank">プライバシーポリシー</a></li>
+            <li><a href="/sitemap" target="_blank">Sitemap</a></li>
+        </ul>
+      </div>
+      <div class="width-1-12 project-links">
+        <span>フォローする</span>
+        <ul class="footer-links">
+            <li><a href="https://x.com/quarkusio" target="_blank">X</a></li>
+            <li><a href="https://bsky.app/profile/quarkus.io" target="_blank">Bluesky</a></li>
+            <li><a rel="me" href="https://fosstodon.org/@quarkusio" target="_blank">Mastodon</a></li>
+            <li><a href="https://www.threads.com/@quarkusio" target="_blank">Threads</a></li>
+            <li><a href="https://www.facebook.com/quarkusio" target="_blank">Facebook</a></li>
+            <li><a href="https://www.linkedin.com/company/quarkusio/" target="_blank">Linkedin</a></li>
+            <li><a href="https://www.youtube.com/channel/UCaW8QG_QoIk_FnjLgr5eOqg" target="_blank">Youtube</a></li>
+            <li><a href="https://www.tiktok.com/@quarkusio" target="_blank">TikTok</a></li>
+            <li><a href="https://www.instagram.com/quarkusio" target="_blank">Instagram</a></li>
+            <li><a href="https://github.com/quarkusio" target="_blank">GitHub</a></li>
+        </ul>
+      </div>
+      <div class="width-2-12 project-links">
+        <span>ヘルプ</span>
+        <ul class="footer-links">
+            <li><a href="/support" target="_blank">サポート</a></li>
+            <li><a href="/guides" target="_blank">ガイド</a></li>
+            <li><a href="/faq" target="_blank">FAQ</a></li>
+            <li><a href="/get-started" target="_blank">入門</a></li>
+            <li><a href="https://stackoverflow.com/questions/tagged/quarkus" target="_blank">Stack Overflow</a></li>
+            <li><a href="https://github.com/quarkusio/quarkus/discussions" target="_blank">ディスカッション</a></li>
+            <li><a href="https://groups.google.com/forum/#!forum/quarkus-dev" target="_blank">開発メーリングリスト</a></li>
+            <li><a href="https://stats.uptimerobot.com/ze1PfweT2p" target="_blank">Quarkus サービスステータス</a></li>
+        </ul>
+      </div>
+      <div class="width-1-12 project-links">
+        <span>言語</span>
+        <ul class="footer-links">
+            <li><a href=" https://quarkus.io/ " target="_blank">English</a></li>
+            <li><a href="https://pt.quarkus.io/" target="_blank">ポルトガル語 &nbsp;(ブラジル)</a></li>
+            <li><a href=" https://es.quarkus.io/ " target="_blank">Español</a></li>
+            <li><a href="https://cn.quarkus.io/" target="_blank">简体中文</a></li>
+            <li><a href=" https://ja.quarkus.io/ " target="_blank">日本語</a></li>
+        </ul>
+      </div>
+
+      <div class="width-4-12 more-links">
+        <span>Quarkusはコミュニティプロジェクトで構成されています</span>
+        <ul class="footer-links">
+            <li><a href="https://vertx.io/" target="_blank">Eclipse Vert.x</a></li>
+            <li><a href="https://smallrye.io" target="_blank">SmallRye</a></li>
+            <li><a href="https://hibernate.org" target="_blank">Hibernate ORM</a></li>
+            <li><a href="https://netty.io" target="_blank">Netty</a></li>
+            <li><a href="https://resteasy.github.io" target="_blank">RESTEasy</a></li>
+            <li><a href="https://camel.apache.org" target="_blank">Apache Camel</a></li>
+            <li><a href="https://microprofile.io" target="_blank">Eclipse MicroProfile</a></li>
+            <li><a href="https://code.quarkus.io/" target="_blank">その他多数...</a></li>
+        </ul>
+      </div>
+  </div>
+</div>
+<div class="content cf-footer">
+  <div class="flexcontainer">
+    <div class="cf-logo">
+      <a class="cf-logo" href="https://www.commonhaus.org/" target="_blank"><img loading="lazy" src="https://raw.githubusercontent.com/commonhaus/artwork/main/foundation/brand/svg/CF_logo_horizontal_single_reverse.svg" alt="Commonhaus Foundation logo"/></a>
+    </div>
+    <div class="license">
+      Copyright © <a href="/">Quarkus</a>. All rights reserved. For details on our trademarks, please visit our <a href="https://www.commonhaus.org/policies/trademark-policy/">Trademark Policy</a> and <a href="https://www.commonhaus.org/trademarks/">Trademark List</a>. Trademarks of third parties are owned by their respective holders and their mention here does not suggest any endorsement or association.
+    </div>
+  </div>
+</div>
+
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/2.1.4/jquery.min.js" integrity="sha384-8gBf6Y4YYq7Jx97PIqmTwLPin4hxIzQw5aDmUg/DDhul9fFpbbLcLh3nTIIDJKhx" crossorigin="anonymous"></script>
+<script type="text/javascript" src="/assets/javascript/mobile-nav.js"></script>
+<script type="text/javascript" src="/assets/javascript/scroll-down.js"></script>
+<script src="/guides/javascript/config.js" type="text/javascript"></script>
+<script src="/assets/javascript/guides-version-dropdown.js" type="text/javascript"></script>
+<script src="/assets/javascript/guide-nav-drawer.js" type="text/javascript"></script>
+<script src="/assets/javascript/guide-toc-scroll.js" type="text/javascript"></script>
+<script src="/assets/javascript/back-to-top.js" type="text/javascript"></script>
+<script src="/assets/javascript/clipboard.min.js" type="text/javascript"></script>
+<script src="/assets/javascript/copy.js" type="text/javascript"></script>
+<script src="/assets/javascript/asciidoc-tabs.js" type="text/javascript"></script>
+<script src="/assets/javascript/future-date.js" type="text/javascript"></script>
+<script src="/assets/javascript/randomize.js" type="text/javascript"></script>
+<script src="/assets/javascript/time.js" type="text/javascript"></script>
+</body>
+
+</html>

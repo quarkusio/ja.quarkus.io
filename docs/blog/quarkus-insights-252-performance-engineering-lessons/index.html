@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+
+
+
+    <title>Quarkus Insights #252: Performance Engineering Lessons from the Trenches - Quarkus</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="
+  connect-src 'self' https://analytics.ossupstream.org/ https://search.quarkus.io https://ajax.googleapis.com;
+  script-src 'self' 'unsafe-inline' 'unsafe-eval'
+      
+      https://app.requestly.io/
+      jsonip.com
+      https://ajax.googleapis.com
+      https://use.fontawesome.com
+      http://www.youtube.com
+      https://giscus.app
+      https://analytics.ossupstream.org/
+      https://app.mailjet.com;
+
+  style-src 'self' https://fonts.googleapis.com https://use.fontawesome.com;
+  img-src 'self' * data:;
+  media-src 'self';
+  frame-src https://www.youtube.com https://player.restream.io https://app.mailjet.com http://xy0p2.mjt.lu https://mj.quarkus.io https://giscus.app;
+  base-uri 'none';
+  object-src 'none';
+  form-action 'none';
+  font-src 'self' https://use.fontawesome.com https://fonts.gstatic.com;" />
+    <script src="/assets/javascript/highlight.pack.js" type="text/javascript"></script>
+    <meta name="description" content="Francesco Nigro shares hard-earned lessons from years of performance engineering work: why performance is a currency, how to benchmark responsibly, the dangers of LLM-assisted analysis, and the mindset required to make real discoveries.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@QuarkusIO">
+    <meta name="twitter:creator" content="@QuarkusIO">
+    <meta property="og:url" content="https://quarkus.io/blog/quarkus-insights-252-performance-engineering-lessons/" />
+    <meta property="og:title" content="Quarkus Insights #252: Performance Engineering Lessons from the Trenches" />
+    <meta property="og:description" content="Francesco Nigro shares hard-earned lessons from years of performance engineering work: why performance is a currency, how to benchmark responsibly, the dangers of LLM-assisted analysis, and the mindset required to make real discoveries." />
+    <meta property="og:image" content="https://quarkus.io/assets/images/quarkus_card.png" />
+    <link rel="canonical" href="https://quarkus.io/blog/quarkus-insights-252-performance-engineering-lessons/">
+    <link rel="shortcut icon" type="image/png" href="/favicon.ico" >
+    <link rel="stylesheet" href="/guides/stylesheet/config.css" />
+    <script type="module" src="/static/bundle/app-UNQQD6ED.js"></script>
+      <link rel="stylesheet" href="/static/bundle/app-ZVWIIDQN.css" />
+    <link rel="stylesheet" href="https://use.fontawesome.com/releases/v6.5.2/css/all.css" crossorigin="anonymous">
+    <link rel="alternate" type="application/rss+xml"  href="/feed.xml" title="Quarkus - Supersonic Subatomic Java">
+
+  <!-- SEO ALTERNATES -->
+  <link rel="alternate" type="text/markdown" href="https://quarkus.io/blog/quarkus-insights-252-performance-engineering-lessons/index.md" />
+    <script src="/assets/javascript/hl.js" type="text/javascript"></script>
+    <link rel="alternate" hreflang="x-default" href="https://quarkus.io/" />
+    <script src="/assets/javascript/tracking.js"></script>
+    <script src="/assets/javascript/colormode.js" type="text/javascript"></script>
+
+</head>
+
+<body class="post">
+
+<div class="nav-wrapper">
+  <div class="grid-wrapper">
+    <div class="width-12-12">
+      <input type="checkbox" id="checkbox" />
+      <nav id="main-nav" class="main-nav">
+        <div class="logo-wrapper">
+           <a href="/"><img src="/assets/images/quarkus_logo_horizontal_rgb_600px_reverse.webp" class="project-logo" title="Quarkus" alt="Quarkus"></a>
+        </div>
+    <label class="nav-toggle" for="checkbox">
+      <i class="fa fa-bars"></i>
+    </label>
+    <ul id="menu" class="menu">
+      <li class="dropdown">
+        <span>Why<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/about" class="">WHAT IS QUARKUS?</a></li>
+          <li><a href="/developer-joy" class="">DEVELOPER JOY</a></li>
+          <li><a href="/performance" class="">PERFORMANCE</a></li>
+          <li><a href="/kubernetes-native" class="">KUBERNETES NATIVE</a></li>
+          <li><a href="/standards" class="">STANDARDS</a></li>
+          <li><a href="/versatility" class="">VERSATILITY</a></li>
+          <li><a href="/container-first" class="">CONTAINER FIRST</a></li>
+          <li class="tertiarydropdown">
+            <span>USING SPRING?<i class="fas fa-chevron-down"></i></span>
+            <ul class="tertiarymenu">
+              <li><a href="/spring" class="">SPRING OVERVIEW</a></li>
+              <li><a href="/spring/migrate/" class="">MIGRATE TO QUARKUS</a></li>
+            </ul>
+          </li>
+          <li class="tertiarydropdown">
+            <span>AI<i class="fas fa-chevron-down"></i></span>
+            <ul class="tertiarymenu">
+              <li><a href="/ai" class="">AI OVERVIEW</a></li>
+              <li><a href="/java-for-ai" class="">JAVA FOR AI</a></li>
+              <li><a href="/quarkus-for-ai" class="">WHY QUARKUS FOR AI</a></li>
+              <li><a href="/ai-blueprints" class="">AI BLUEPRINTS</a></li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+      <li class="dropdown">
+        <span>Learn<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/get-started" class="">GET STARTED</a></li>
+          <li><a href="/guides" class="">DOCUMENTATION</a></li>
+          <li><a href="/releases/" class="">RELEASES</a></li>
+          <!-- Note that quarkus.io is hardcoded here, because the almanac is served from quarkusio/almanac, not by this site (nor by its pt, es, cn and ja sites) -->
+          <li><a href="https://quarkus.io/almanac/" class="">RELEASE ALMANAC</a></li>
+          <li><a href="/userstories/" class="">USER STORIES</a></li>  
+          <li><a href="/qtips" class="">"Q" TIP VIDEOS</a></li>          
+          <li><a href="/books" class="">BOOKS</a></li>
+          <li><a href="/workshops" class="">WORKSHOPS</a></li>
+          </ul>
+      </li>
+      <li class="dropdown">
+        <span>Extensions<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <!-- Note that quarkus.io is hardcoded here, because it is the only url which supports extensions -->
+          <li><a href="https://quarkus.io/extensions/" class="">BROWSE EXTENSIONS</a></li>
+          <li><a href="/faq/#what-is-a-quarkus-extension" class="">USE EXTENSIONS</a></li>
+          <li><a href="/guides/writing-extensions" class="">CREATE EXTENSIONS</a></li>
+          <li><a href="https://hub.quarkiverse.io" class="">SHARE EXTENSIONS</a></li>
+        </ul>
+      </li>
+      <li class="dropdown">
+        <span>Community<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/support/" class="">SUPPORT</a></li>
+          <li><a href="/blog" class="active">BLOG</a></li>
+          <li><a href="/discussion" class="">DISCUSSION</a></li>
+          <li><a href="/working-groups" class="">WORKING GROUPS</a></li>
+          <li><a href="/insights" class="">PODCAST</a></li>
+          <li><a href="/events" class="">EVENTS</a></li>
+          <li><a href="/newsletter" class="">NEWSLETTER</a></li>
+          <li><a href="https://github.com/orgs/quarkusio/projects/13/views/1" class="">ROADMAP</a></li>
+          <li><a href="/benefactors" class="">BENEFACTORS</a></li>
+          </ul>
+      </li>
+      <li>
+        <a href="https://code.quarkus.io" class="button-cta secondary white">START CODING</a>
+      </li>
+      <li class="dropdown">
+        <span><i class="fas fa-globe langicon"></i><i class="fas fa-chevron-down"></i></span>
+        <ul class="submenu">
+          <li><a href="https://quarkus.io/blog/quarkus-insights-252-performance-engineering-lessons/" >OFFICIAL (ENGLISH)</a></li>
+          <li><a href="https://pt.quarkus.io/blog/quarkus-insights-252-performance-engineering-lessons/">PORTUGUÊS (BR)</a></li>
+          <li><a href="https://es.quarkus.io/blog/quarkus-insights-252-performance-engineering-lessons/">ESPAÑOL</a></li>
+          <li><a href="https://cn.quarkus.io/blog/quarkus-insights-252-performance-engineering-lessons/">简体中文</a></li>
+          <li><a href="https://ja.quarkus.io/blog/quarkus-insights-252-performance-engineering-lessons/">日本語</a></li>
+          </ul>
+      </li>
+      <li>
+        <button type="button" class="modeswitcher" id='theme-toggle'><i class="fas fa-sun" aria-hidden="true"></i><i class="fas fa-moon" aria-hidden="true"></i><i class="fas fa-cog" aria-hidden="true"></i></button>
+      </li>
+    </ul>
+      </nav>
+    </div>
+  </div>
+</div>
+<div class="content">
+<div class="full-width-breadcrumb-bg align-self">
+    <div class="width-12-12">
+        <p class="returnlink"><a href="/blog">Blog</a> <i class="fas fa-chevron-right"></i> Quarkus Insights #252: Performance Engineering Lessons from the Trenches</p>
+    </div>
+</div>
+
+<div class="post-page grid-wrapper">
+    <div class="width-8-12 width-12-12-m doc-content">
+        <div class="grid-wrapper">
+            <div class="width-12-12">
+                <div class="post-date">
+                    June 23, 2026
+                    <span class="tags"><a href="/blog/tag/quarkus-insights">#quarkus-insights</a><a href="/blog/tag/performance">#performance</a></span>
+                </div>
+                <h1 class="post-title">Quarkus Insights #252: Performance Engineering Lessons from the Trenches</h1>
+                <div class="grid-wrapper">
+                    <div class="width-12-12 byline-wrapper">
+                        <div class="byline">
+                            
+                            <img class="headshot" src="https://www.gravatar.com/avatar/79a19dd43fbe2d3767ec71aba84d5ed0" alt="James Cobb avatar">
+                            <a href="/author/jcobb">James Cobb</a>
+                        </div>
+                    </div>
+                    <div class="width-12-12">
+                        <p class="insights-episode">
+                            <i class="fas fa-video"></i>
+                            Summary of Quarkus Insights <a href="https://youtube.com/live/pYp5blcqujM" target="_blank" rel="noopener">episode #252</a>
+                        </p>
+                    </div>
+                    <div class="width-12-12">
+<div class="paragraph">
+<p>この要約は AI を使用して生成され、人間によってレビューされました。詳細は <a href="https://youtube.com/live/pYp5blcqujM">動画を視聴</a> してください。</p>
+</div>
+<div class="sect1">
+<h2 id="_quarkus_insights_252_performance_engineering_lessons_from_the_trenches">Quarkus Insights #252: 現場から学ぶパフォーマンスエンジニアリングの教訓</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Quarkus Insights の第 252 回では、Red Hat App Services パフォーマンスチームのパフォーマンスエンジニアである Francesco Nigro 氏を迎え、長年の低レベルプロファイリングとベンチマーク作業から得られた一連の教訓が語られました。これには、最近の <a href="https://github.com/quarkusio/spring-quarkus-perf-comparison">Quarkus と Spring Boot のパフォーマンスベンチマーク</a> の文脈も含まれています。</p>
+</div>
+<iframe width="560" height="315" src="https://www.youtube.com/embed/pYp5blcqujM" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_performance_as_a_currency">通貨としてのパフォーマンス</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Francesco 氏は、経済学から借用した「通貨としてのパフォーマンス」という枠組みから話を始めました。MIT 教授の講義に由来するこの考え方は、パフォーマンス自体には機能のような本質的な価値はないが、高い交換価値があるというものです。つまり、機能、ユーザーエクスペリエンス、その他の望ましい特性を購入するためにパフォーマンスを支払うのです。</p>
+</div>
+<div class="paragraph">
+<p>この比喩が成り立つのは、希少性が重要だからです。予算が許す以上のパフォーマンスを消費してしまうと、すでに支払った機能が動作しなくなります。システムは使用不能になります。</p>
+</div>
+<div class="paragraph">
+<p>これは数十年前よりも現在の方が重要です。ムーアの法則は長い間、無償のパフォーマンス向上をもたらしてきましたが、シングルコアのパフォーマンスが毎年倍増する時代は終わりました。同時に、現代のデプロイメントでは仮想化、コンテナー化、クラウドの抽象化のレイヤーが追加され、アプリケーションが起動する前に利用可能な予算が削り取られてしまいます。Francesco 氏は、これこそがパフォーマンスを気にすることが「任意」ではなくなる瞬間であると主張しました。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_why_practice_matters_more_than_theory">理論よりも実践が重要な理由</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Francesco 氏は、教科書よりも実践者から学ぶことを勧め、このアドバイスを <a href="https://github.com/async-profiler/async-profiler">async-profiler</a> の作者である Andrei Panin 氏の言葉として引用しました。理論的な知識は、実際のタスクに即座に適用されない限り薄れてしまいます。彼は、 <a href="https://quarkus.io/blog/new-benchmarks/">Quarkus ベンチマークの公開</a> に続いて起こった実践的な調査の急増を具体的な例として挙げました。問題こそがカリキュラムなのです。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_lesson_1_good_data_can_come_from_anywhere">教訓 1: 優れたデータはどこからでも得られる</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>繰り返し語られたテーマは、外部データに対する寛容さでした。Francesco 氏は、以前は「自分のマシンでは異なる数値が出た」という報告を無視しがちだったことを認めましたが、そうしないことを学びました。Quarkus コミュニティー外のコントリビューター（競合プロジェクトの人々を含む）が異なるハードウェアでのベンチマーク結果を共有したとき、それらの結果は真のボトルネックを明らかにし、本質的な改善につながりました。</p>
+</div>
+<div class="paragraph">
+<p>教訓：再現可能なベンチマークはあらゆる方向からの精査を招き、その精査には価値がある。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_lesson_2_local_benchmarking_is_hard_ai_makes_it_harder">教訓 2: ローカルベンチマークは難しく、AI がさらに難しくする</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>ローカルマシンでのベンチマーク実行は信頼性が低くなります。バックグラウンドプロセスがリソースを奪い合い、ラップトップの電力管理が結果を歪めます。これらの問題はよく知られています。</p>
+</div>
+<div class="paragraph">
+<p>Francesco 氏は、AI ツールが新たな難しさを加えていると指摘しました。彼は Claude Code がアイドル状態で CPU を約 30% 消費し、測定を汚染する「うるさい隣人」として動作しているのを観察した後、Anthropic にバグレポートを送りました。彼が Claude に自身をベンチマークから分離するよう求めたところ、Claude はそれに応じましたが、ベンチマークも同じ CPU アフィニティーグループに分離してしまい、すべてがシングルコアで実行されることになりました。彼は実行開始から 3 時間経つまでそれに気づきませんでした。</p>
+</div>
+<div class="paragraph">
+<p>この教訓は、AI ツールがパフォーマンス作業に役に立たないということではありません。注意深く使用する必要があり、AI が影響を与えた結果は独立して検証されなければならないということです。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_lesson_3_methodology_active_benchmarking_and_the_use_method">教訓 3: メソドロジー — アクティブベンチマークと USE メソッド</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Francesco 氏は、Brendan Gregg 氏による 2 つのメソドロジーについて説明しました。</p>
+</div>
+<div class="paragraph">
+<p><strong>アクティブベンチマーク</strong> とは、最終的なスコアを読むだけでなく、ベンチマークの実行中にリソース消費を測定することを意味します。すべての実行は再現不可能である可能性があるため、リソースの全体像を把握することで、数値を解釈し、干渉を検出するためのコンテキストが得られます。</p>
+</div>
+<div class="paragraph">
+<p><strong>USE メソッド</strong> (Utilization: 使用率、Saturation: 飽和、Errors: エラー) は、各リソースに対する構造化されたチェックリストを提供します。</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>どのリソースが最も使用されているか。</p>
+</li>
+<li>
+<p>飽和してキューイングが発生しているリソースはあるか。</p>
+</li>
+<li>
+<p>エラーはあるか。</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>エラーのチェックは最も単純ですが、最も無視されがちです。ベンチマーク結果を読む前に、テスト対象のフレームワーク、負荷ジェネレーター、またはデータベースが実行中にエラーを吐いていなかったかを最初に確認すべきです。エラーだらけのベンチマークはエラーハンドリングを測定しているのであり、本来測定しようとしたものを測定していません。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_lesson_4_data_quality_and_precise_language">教訓 4: データの品質と正確な言語</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>データを誠実に扱うための、関連する 3 つのポイント。</p>
+</div>
+<div class="paragraph">
+<p><strong>正確な言語を使用する。</strong> 実験に関する不正確なメモは、因果関係に関する誤った印象を与えます。「A は B を含意する」は主張ですが、「これらの条件下では A は B と相関する」ははるかに慎重な表現です。これは LLM を使用する場合に二重に重要になります。LLM は特に、相関関係から因果関係を導き出し、それを自信満々に提示する傾向があるからです。</p>
+</div>
+<div class="paragraph">
+<p><strong>データと情報を区別する。</strong> 生のベンチマーク出力はデータです。情報は、文書化されたプロセスを通じてそのデータから抽出された結論です。他人のベンチマークを読むときは、その人がデータを共有しているのか、それともすでに処理された結論を共有しているのかを問い、その間にあるプロセスを探してください。</p>
+</div>
+<div class="paragraph">
+<p><strong>アンカリングバイアスを避ける。</strong> わずかなサンプルだけが仮説に完全に一致する場合、その仮説を検証するためにそれらのサンプルだけを選択してはいけません。仮説に反する外れ値は、無視するのではなく調査に値します。</p>
+</div>
+<div class="paragraph">
+<p>統計について：Francesco 氏は、統計がより必要になるのではなく、より不要になるように、まず実験のノイズを減らすことを主張しました。これは、迅速に結果を必要とするソフトウェアエンジニアにとって特に実用的です。環境が本質的にノイジーな場合はある程度の統計は避けられませんが、まずは環境を制御することを常に試みる価値があります。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_lesson_5_communicate_with_humans_be_wary_of_llms">教訓 5: 人間と対話し、LLM には注意する</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>マインドセットのセクションでは、LLM だけが唯一の相談相手になる「象牙の塔」に引きこもるリスクについて触れました。LLM は、誤った立場を促された場合でも、すぐに同意してしまいます。また、無関係なデータポイントを結びつけた、自信満々に聞こえる説明を生成します。</p>
+</div>
+<div class="paragraph">
+<p>他の人、特にその特定の分野の専門家ではない人と話すことの価値は、「摩擦」にあります。自分の前提を共有していない人に発見を説明しなければならないことで、明確さが強制され、ギャップが表面化します。Francesco 氏は、ブログ投稿の下書きを同僚に送ったところ、説明が意味をなさないと言われたエピソードでこれを説明しました。結局、そのセクションは本当に意味をなしていなかったのです。</p>
+</div>
+<div class="paragraph">
+<p>LLM は馴染みのない領域で着手する際には依然として有用ですが、理解の主体はエンジニアに留まらなければなりません。結論に対する責任を委譲することはできません。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_lesson_6_bugs_luck_and_doing_your_homework">教訓 6: バグ、運、そして宿題をこなすこと</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>最後のセクションでは、根本原因分析に関するマインドセットを扱いました。</p>
+</div>
+<div class="paragraph">
+<p><strong>証拠のない非難を避ける。</strong> キャリアの初期、Francesco 氏の直感はオペレーティングシステム、JVM、またはハードウェアを非難することでした。彼はそれを、証拠を必要とする最後の手段として扱うことを学びました。JVM のバグや Linux カーネルのバグは存在しますが、一般的ではありません。再現なしにそれらを主張することは有用ではありません。</p>
+</div>
+<div class="paragraph">
+<p><strong>運は実在するが、すべてではない。</strong> 適切な条件が予期せず一致したために起こる発見もあります。Francesco 氏は、短期間に 3 つの重要な <a href="https://openjdk.org/groups/hotspot/">HotSpot</a> のバグを見つけたことには運も絡んでいたと認めましたが、機会が訪れたときに自分が何を見ているのかを認識できるようにした、深い準備もまた存在していました。</p>
+</div>
+<div class="paragraph">
+<p><strong>宿題をこなす。</strong> 根本原因に至る調査の連鎖は非常に長くなることがあります。慣れ親しんだ領域を使い果たしたからといって、途中で止めたくなる誘惑があります。より深く掘り下げ、隣接する分野のスペシャリスト（JVM チーム、OS カーネル開発者など）に連絡を取ることで、複合的な発見が生まれます。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_simplicity_vs_performance">シンプルさ vs パフォーマンス</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>視聴者からの質問で、古典的なトレードオフが提起されました。パフォーマンスのためにシンプルさを犠牲にすることは正しいのでしょうか。Francesco 氏の回答はアーキテクチャー的なものでした。優れたパフォーマンスは後からパッチを当てるのではなく、最初から設計に組み込まれるべきです。昆虫を考えてみてください。昆虫は単純でありながら非常に効果的です。彼はこれを、シンプルさと効率が本質的に対立するものではないことの例証として使いました。</p>
+</div>
+<div class="paragraph">
+<p>パフォーマンスが設計に組み込まれている場合、結果はクリーンかつ高速になります。後からパッチを当てた場合、醜さは実在しますが、その責任は最適化という行為ではなく、初期設計にあります。Quarkus のビルド時の原則が例として挙げられました。Quarkus 側の内部的な複雑さ（「恐ろしいコード」）が、開発者向けにクリーンで高速なサーフェスを生み出しているのです。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_a_note_on_tracking_performance_over_time">長期的なパフォーマンス追跡に関する注意</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>エピソードの最後には、継続的なパフォーマンス追跡の実用性についての議論がありました。Eric Deandrea 氏と Holly Cummins 氏は、チームが内部的な履歴パフォーマンスデータを保持しており、それを公開する計画であることを指摘しました。目標は、コミュニティーにトレンドの可視性を提供し、緩やかな低下が気づかれない「茹でガエル」問題を回避するためにリグレッション（性能退行）を指摘できるようにすることです。</p>
+</div>
+<div class="paragraph">
+<p>より長期的な野望は、個々のライブラリーメンテナーが、完全なベンチマークインフラを必要とせずに、CI パイプラインでバイナリーサイズやテスト下のメモリー使用量などの単純なメトリクスを簡単に追跡できるようにすることです。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_key_takeaways">主な教訓</h2>
+<div class="sectionbody">
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><strong>パフォーマンスは予算であり</strong>、機能を購入するために費やされます。予算がなくなると、機能は動作しなくなります。</p>
+</li>
+<li>
+<p><strong>ムーアの法則によるフリーランチは終わりました。</strong> パフォーマンスを気にすることは、30 年前よりも今の方が重要です。</p>
+</li>
+<li>
+<p><strong>優れたデータは競合他社からも得られます。</strong> 出所が心地よくないものであっても、外部のベンチマークを受け入れましょう。</p>
+</li>
+<li>
+<p><strong>AI ツールは「うるさい隣人」です。</strong> それらの周囲で慎重に測定し、AI が影響を与えたものはすべて検証しましょう。</p>
+</li>
+<li>
+<p><strong>アクティブベンチマークとは、スコアだけでなくリソースを測定することです。</strong> 文脈のないスコアは無意味です。</p>
+</li>
+<li>
+<p>ベンチマーク結果を解釈する前に、<strong>常にまずエラーログを確認してください。</strong></p>
+</li>
+<li>
+<p><strong>データと情報を区別しましょう。</strong> 一方を他方に変換するプロセスを文書化してください。</p>
+</li>
+<li>
+<p><strong>統計に頼る前にノイズを減らしましょう。</strong> ほとんどのエンジニアにとって、p 値を計算するよりも環境を制御する方が実用的です。</p>
+</li>
+<li>
+<p><strong>人間のコミュニケーションには LLM にはない摩擦があります。</strong> その摩擦はバグではなく機能です。</p>
+</li>
+<li>
+<p><strong>真の発見には宿題をこなすことが必要です。</strong> 運も重要ですが、見つけたものを認識できるかどうかは準備にかかっています。</p>
+</li>
+</ol>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_conclusion">まとめ</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>このエピソードは、製品のアップデートというよりも、ほとんどのエンジニアが立ち入らないスタックの深層で、誰もが影響を受けるようなバグを長年探し続けてきた人物による哲学セッションでした。Francesco 氏の教訓は実用的で、苦労して得られたものです。安易な説明を疑い、すべてを計測し、反論してくれる人と話し、根本原因を実際に理解するまで決して止まらないことです。</p>
+</div>
+<div class="paragraph">
+<p>Quarkus を使用している開発者への実践的なアドバイスは、ベンチマークをダウンロードして実行し、真のパフォーマンス調査とはどのようなものかという直感を養い始めることです。</p>
+</div>
+<div class="sect5">
+<h6 id="_watch_the_full_episode_on_the_quarkus_youtube_channel_the_benchmark_is_available_at_github_comquarkusiospring_quarkus_perf_comparison">エピソードの全編は &lt;a href="https://www.youtube.com/quarkusio"&gt;Quarkus YouTube チャンネル&lt;/a&gt; で視聴できます。ベンチマークは &lt;a href="https://github.com/quarkusio/spring-quarkus-perf-comparison"&gt;github.com/quarkusio/spring-quarkus-perf-comparison&lt;/a&gt; で入手可能です。</h6>
+
+</div>
+</div>
+</div>                    </div>
+                    <div class="width-12-12">
+                        <p class="insights-episode-footer"><a href="/insights">See all Quarkus Insights episodes &rsaquo;</a></p>
+                    </div>
+                    <div class="width-12-12"><div class="share-page">
+  <a class="share-linkedin" href="https://www.linkedin.com/shareArticle?mini=true&url=https://quarkus.io/blog/quarkus-insights-252-performance-engineering-lessons/&title=Quarkus%20Insights%20%23252%3A%20Performance%20Engineering%20Lessons%20from%20the%20Trenches" rel="nofollow" target="_blank" title="Share on LinkedIn">
+    <i class="fa-brands fa-linkedin fa-xl"></i>
+  </a>
+  <a class="share-x" href="https://x.com/intent/tweet?text=Quarkus%20Insights%20%23252%3A%20Performance%20Engineering%20Lessons%20from%20the%20Trenches&url=https://quarkus.io/blog/quarkus-insights-252-performance-engineering-lessons/&via=quarkusio&related=quarkusio" rel="nofollow" target="_blank" title="Share on X">
+    <i class="fa-brands fa-square-x-twitter fa-xl"></i>
+  </a>
+  <a class="share-facebook" href="https://facebook.com/sharer.php?u=https://quarkus.io/blog/quarkus-insights-252-performance-engineering-lessons/" rel="nofollow" target="_blank" title="Share on Facebook">
+    <i class="fa-brands fa-square-facebook fa-xl"></i>
+  </a>
+  <a class="share-reddit" href="http://www.reddit.com/submit?url=https://quarkus.io/blog/quarkus-insights-252-performance-engineering-lessons/" onclick="window.open(this.href, 'pop-up', 'left=20,top=20,width=900,height=500,toolbar=1,resizable=0'); return false;" title="Share on Reddit" >
+    <i class="fa-brands fa-square-reddit fa-xl"></i>
+  </a>
+  <a class="share-email" href="mailto:?subject=Quarkus%20Insights%20%23252%3A%20Performance%20Engineering%20Lessons%20from%20the%20Trenches&amp;body=Quarkus%20Insights%20%23252%3A%20Performance%20Engineering%20Lessons%20from%20the%20Trenches%20https://quarkus.io/blog/quarkus-insights-252-performance-engineering-lessons/" title="Share via Email" >
+    <i class="fa-solid fa-envelope fa-xl"></i>
+  </a>
+</div>
+</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="post-page grid-wrapper">
+    <div class="width-8-12 width-12-12-m doc-content">
+        <script src="https://giscus.app/client.js"
+                data-repo="quarkusio/quarkus"
+                data-repo-id="MDEwOlJlcG9zaXRvcnkxMzk5MTQ5MzI="
+                data-category="Quarkus Blog/Website"
+                data-category-id="DIC_kwDOCFbutM4CAFFV"
+                data-mapping="og:title"
+                data-reactions-enabled="1"
+                data-emit-metadata="0"
+                data-theme="preferred_color_scheme"
+                data-lang="en"
+                crossorigin="anonymous"
+                async>
+        </script>
+    </div>
+</div>
+
+
+
+
+
+
+
+
+
+</div>
+
+<div class="content project-footer">
+  <div class="footer-section">
+    <div class="logo-wrapper">
+      <a href="/"><img loading="lazy" src="/assets/images/quarkus_logo_horizontal_rgb_reverse.svg" class="project-logo" title="Quarkus" alt="Quarkus"></a>
+    </div>
+  </div>
+  <div class="grid-wrapper">
+    <p class="grid__item width-3-12">Quarkus is open. All dependencies of this project are available under the <a href='https://www.apache.org/licenses/LICENSE-2.0' target='_blank'>Apache Software License 2.0</a> or compatible license. <i class='fab fa-creative-commons'></i><i class='fab fa-creative-commons-by'></i> <a href='https://creativecommons.org/licenses/by/3.0/' target='_blank'>CC by 3.0</a><br /><br />This website was built with <a href='https://iamroq.dev/' target='_blank'>Roq</a> on Quarkus, is hosted on <a href='https://pages.github.com/' target='_blank'>GitHub Pages</a> and is completely open source. If you want to make it better, <a href='https://github.com/quarkusio/quarkusio.github.io' target='_blank'>fork the website</a> and show us what you’ve got.</p>
+
+      <div class="width-1-12 project-links">
+        <span>ナビゲーション</span>
+        <ul class="footer-links">
+            <li><a href="/" target="_blank">ホーム</a></li>
+            <li><a href="/about" target="_blank">Quarkusについて</a></li>
+            <li><a href="/blog" target="_blank">ブログ</a></li>
+            <li><a href="/insights" target="_blank">ポッドキャスト</a></li>
+            <li><a href="/events" target="_blank">イベント</a></li>
+            <li><a href="/newsletter" target="_blank">ニュースレター</a></li>
+            <li><a href="/userstories" target="_blank">ユーザーストーリー</a></li>
+            <li><a href="https://github.com/orgs/quarkusio/projects/13/views/1" target="_blank">ロードマップ</a></li>
+            <li><a href="/releases" target="_blank">Releases</a></li>
+            <li><a href="/security" target="_blank">セキュリティ&nbsp;ポリシー</a></li>
+            <li><a href="/usage" target="_blank">使用方法</a></li>
+            <li><a href="/brand" target="_blank">ブランド</a></li>
+            <li><a href="/desktopwallpapers" target="_blank">壁紙</a></li>
+            <li><a href="https://www.redhat.com/en/about/privacy-policy" target="_blank">プライバシーポリシー</a></li>
+            <li><a href="/sitemap" target="_blank">Sitemap</a></li>
+        </ul>
+      </div>
+      <div class="width-1-12 project-links">
+        <span>フォローする</span>
+        <ul class="footer-links">
+            <li><a href="https://x.com/quarkusio" target="_blank">X</a></li>
+            <li><a href="https://bsky.app/profile/quarkus.io" target="_blank">Bluesky</a></li>
+            <li><a rel="me" href="https://fosstodon.org/@quarkusio" target="_blank">Mastodon</a></li>
+            <li><a href="https://www.threads.com/@quarkusio" target="_blank">Threads</a></li>
+            <li><a href="https://www.facebook.com/quarkusio" target="_blank">Facebook</a></li>
+            <li><a href="https://www.linkedin.com/company/quarkusio/" target="_blank">Linkedin</a></li>
+            <li><a href="https://www.youtube.com/channel/UCaW8QG_QoIk_FnjLgr5eOqg" target="_blank">Youtube</a></li>
+            <li><a href="https://www.tiktok.com/@quarkusio" target="_blank">TikTok</a></li>
+            <li><a href="https://www.instagram.com/quarkusio" target="_blank">Instagram</a></li>
+            <li><a href="https://github.com/quarkusio" target="_blank">GitHub</a></li>
+        </ul>
+      </div>
+      <div class="width-2-12 project-links">
+        <span>ヘルプ</span>
+        <ul class="footer-links">
+            <li><a href="/support" target="_blank">サポート</a></li>
+            <li><a href="/guides" target="_blank">ガイド</a></li>
+            <li><a href="/faq" target="_blank">FAQ</a></li>
+            <li><a href="/get-started" target="_blank">入門</a></li>
+            <li><a href="https://stackoverflow.com/questions/tagged/quarkus" target="_blank">Stack Overflow</a></li>
+            <li><a href="https://github.com/quarkusio/quarkus/discussions" target="_blank">ディスカッション</a></li>
+            <li><a href="https://groups.google.com/forum/#!forum/quarkus-dev" target="_blank">開発メーリングリスト</a></li>
+            <li><a href="https://stats.uptimerobot.com/ze1PfweT2p" target="_blank">Quarkus サービスステータス</a></li>
+        </ul>
+      </div>
+      <div class="width-1-12 project-links">
+        <span>言語</span>
+        <ul class="footer-links">
+            <li><a href=" https://quarkus.io/ " target="_blank">English</a></li>
+            <li><a href="https://pt.quarkus.io/" target="_blank">ポルトガル語 &nbsp;(ブラジル)</a></li>
+            <li><a href=" https://es.quarkus.io/ " target="_blank">Español</a></li>
+            <li><a href="https://cn.quarkus.io/" target="_blank">简体中文</a></li>
+            <li><a href=" https://ja.quarkus.io/ " target="_blank">日本語</a></li>
+        </ul>
+      </div>
+
+      <div class="width-4-12 more-links">
+        <span>Quarkusはコミュニティプロジェクトで構成されています</span>
+        <ul class="footer-links">
+            <li><a href="https://vertx.io/" target="_blank">Eclipse Vert.x</a></li>
+            <li><a href="https://smallrye.io" target="_blank">SmallRye</a></li>
+            <li><a href="https://hibernate.org" target="_blank">Hibernate ORM</a></li>
+            <li><a href="https://netty.io" target="_blank">Netty</a></li>
+            <li><a href="https://resteasy.github.io" target="_blank">RESTEasy</a></li>
+            <li><a href="https://camel.apache.org" target="_blank">Apache Camel</a></li>
+            <li><a href="https://microprofile.io" target="_blank">Eclipse MicroProfile</a></li>
+            <li><a href="https://code.quarkus.io/" target="_blank">その他多数...</a></li>
+        </ul>
+      </div>
+  </div>
+</div>
+<div class="content cf-footer">
+  <div class="flexcontainer">
+    <div class="cf-logo">
+      <a class="cf-logo" href="https://www.commonhaus.org/" target="_blank"><img loading="lazy" src="https://raw.githubusercontent.com/commonhaus/artwork/main/foundation/brand/svg/CF_logo_horizontal_single_reverse.svg" alt="Commonhaus Foundation logo"/></a>
+    </div>
+    <div class="license">
+      Copyright © <a href="/">Quarkus</a>. All rights reserved. For details on our trademarks, please visit our <a href="https://www.commonhaus.org/policies/trademark-policy/">Trademark Policy</a> and <a href="https://www.commonhaus.org/trademarks/">Trademark List</a>. Trademarks of third parties are owned by their respective holders and their mention here does not suggest any endorsement or association.
+    </div>
+  </div>
+</div>
+
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/2.1.4/jquery.min.js" integrity="sha384-8gBf6Y4YYq7Jx97PIqmTwLPin4hxIzQw5aDmUg/DDhul9fFpbbLcLh3nTIIDJKhx" crossorigin="anonymous"></script>
+<script type="text/javascript" src="/assets/javascript/mobile-nav.js"></script>
+<script type="text/javascript" src="/assets/javascript/scroll-down.js"></script>
+<script src="/guides/javascript/config.js" type="text/javascript"></script>
+<script src="/assets/javascript/guides-version-dropdown.js" type="text/javascript"></script>
+<script src="/assets/javascript/guide-nav-drawer.js" type="text/javascript"></script>
+<script src="/assets/javascript/guide-toc-scroll.js" type="text/javascript"></script>
+<script src="/assets/javascript/back-to-top.js" type="text/javascript"></script>
+<script src="/assets/javascript/clipboard.min.js" type="text/javascript"></script>
+<script src="/assets/javascript/copy.js" type="text/javascript"></script>
+<script src="/assets/javascript/asciidoc-tabs.js" type="text/javascript"></script>
+<script src="/assets/javascript/future-date.js" type="text/javascript"></script>
+<script src="/assets/javascript/randomize.js" type="text/javascript"></script>
+<script src="/assets/javascript/time.js" type="text/javascript"></script>
+</body>
+
+</html>

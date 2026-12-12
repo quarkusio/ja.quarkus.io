@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+
+
+
+    <title>Quarkus Insights #255: Faster, Leaner, Predictable — Quarkus in the Real World - Quarkus</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="
+  connect-src 'self' https://analytics.ossupstream.org/ https://search.quarkus.io https://ajax.googleapis.com;
+  script-src 'self' 'unsafe-inline' 'unsafe-eval'
+      
+      https://app.requestly.io/
+      jsonip.com
+      https://ajax.googleapis.com
+      https://use.fontawesome.com
+      http://www.youtube.com
+      https://giscus.app
+      https://analytics.ossupstream.org/
+      https://app.mailjet.com;
+
+  style-src 'self' https://fonts.googleapis.com https://use.fontawesome.com;
+  img-src 'self' * data:;
+  media-src 'self';
+  frame-src https://www.youtube.com https://player.restream.io https://app.mailjet.com http://xy0p2.mjt.lu https://mj.quarkus.io https://giscus.app;
+  base-uri 'none';
+  object-src 'none';
+  form-action 'none';
+  font-src 'self' https://use.fontawesome.com https://fonts.gstatic.com;" />
+    <script src="/assets/javascript/highlight.pack.js" type="text/javascript"></script>
+    <meta name="description" content="Alex Diniș, CTO at BMW Romania, shares hard numbers from his real-world experiment benchmarking Quarkus against Spring Boot across startup time, memory footprint, Docker image size, and tail latency — then translates every measurement into cloud costs and developer impact.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@QuarkusIO">
+    <meta name="twitter:creator" content="@QuarkusIO">
+    <meta property="og:url" content="https://quarkus.io/blog/quarkus-insights-255-faster-leaner-predictable-quarkus/" />
+    <meta property="og:title" content="Quarkus Insights #255: Faster, Leaner, Predictable — Quarkus in the Real World" />
+    <meta property="og:description" content="Alex Diniș, CTO at BMW Romania, shares hard numbers from his real-world experiment benchmarking Quarkus against Spring Boot across startup time, memory footprint, Docker image size, and tail latency — then translates every measurement into cloud costs and developer impact." />
+    <meta property="og:image" content="https://quarkus.io/assets/images/quarkus_card.png" />
+    <link rel="canonical" href="https://quarkus.io/blog/quarkus-insights-255-faster-leaner-predictable-quarkus/">
+    <link rel="shortcut icon" type="image/png" href="/favicon.ico" >
+    <link rel="stylesheet" href="/guides/stylesheet/config.css" />
+    <script type="module" src="/static/bundle/app-UNQQD6ED.js"></script>
+      <link rel="stylesheet" href="/static/bundle/app-ZVWIIDQN.css" />
+    <link rel="stylesheet" href="https://use.fontawesome.com/releases/v6.5.2/css/all.css" crossorigin="anonymous">
+    <link rel="alternate" type="application/rss+xml"  href="/feed.xml" title="Quarkus - Supersonic Subatomic Java">
+
+  <!-- SEO ALTERNATES -->
+  <link rel="alternate" type="text/markdown" href="https://quarkus.io/blog/quarkus-insights-255-faster-leaner-predictable-quarkus/index.md" />
+    <script src="/assets/javascript/hl.js" type="text/javascript"></script>
+    <link rel="alternate" hreflang="x-default" href="https://quarkus.io/" />
+    <script src="/assets/javascript/tracking.js"></script>
+    <script src="/assets/javascript/colormode.js" type="text/javascript"></script>
+
+</head>
+
+<body class="post">
+
+<div class="nav-wrapper">
+  <div class="grid-wrapper">
+    <div class="width-12-12">
+      <input type="checkbox" id="checkbox" />
+      <nav id="main-nav" class="main-nav">
+        <div class="logo-wrapper">
+           <a href="/"><img src="/assets/images/quarkus_logo_horizontal_rgb_600px_reverse.webp" class="project-logo" title="Quarkus" alt="Quarkus"></a>
+        </div>
+    <label class="nav-toggle" for="checkbox">
+      <i class="fa fa-bars"></i>
+    </label>
+    <ul id="menu" class="menu">
+      <li class="dropdown">
+        <span>Why<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/about" class="">WHAT IS QUARKUS?</a></li>
+          <li><a href="/developer-joy" class="">DEVELOPER JOY</a></li>
+          <li><a href="/performance" class="">PERFORMANCE</a></li>
+          <li><a href="/kubernetes-native" class="">KUBERNETES NATIVE</a></li>
+          <li><a href="/standards" class="">STANDARDS</a></li>
+          <li><a href="/versatility" class="">VERSATILITY</a></li>
+          <li><a href="/container-first" class="">CONTAINER FIRST</a></li>
+          <li class="tertiarydropdown">
+            <span>USING SPRING?<i class="fas fa-chevron-down"></i></span>
+            <ul class="tertiarymenu">
+              <li><a href="/spring" class="">SPRING OVERVIEW</a></li>
+              <li><a href="/spring/migrate/" class="">MIGRATE TO QUARKUS</a></li>
+            </ul>
+          </li>
+          <li class="tertiarydropdown">
+            <span>AI<i class="fas fa-chevron-down"></i></span>
+            <ul class="tertiarymenu">
+              <li><a href="/ai" class="">AI OVERVIEW</a></li>
+              <li><a href="/java-for-ai" class="">JAVA FOR AI</a></li>
+              <li><a href="/quarkus-for-ai" class="">WHY QUARKUS FOR AI</a></li>
+              <li><a href="/ai-blueprints" class="">AI BLUEPRINTS</a></li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+      <li class="dropdown">
+        <span>Learn<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/get-started" class="">GET STARTED</a></li>
+          <li><a href="/guides" class="">DOCUMENTATION</a></li>
+          <li><a href="/releases/" class="">RELEASES</a></li>
+          <!-- Note that quarkus.io is hardcoded here, because the almanac is served from quarkusio/almanac, not by this site (nor by its pt, es, cn and ja sites) -->
+          <li><a href="https://quarkus.io/almanac/" class="">RELEASE ALMANAC</a></li>
+          <li><a href="/userstories/" class="">USER STORIES</a></li>  
+          <li><a href="/qtips" class="">"Q" TIP VIDEOS</a></li>          
+          <li><a href="/books" class="">BOOKS</a></li>
+          <li><a href="/workshops" class="">WORKSHOPS</a></li>
+          </ul>
+      </li>
+      <li class="dropdown">
+        <span>Extensions<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <!-- Note that quarkus.io is hardcoded here, because it is the only url which supports extensions -->
+          <li><a href="https://quarkus.io/extensions/" class="">BROWSE EXTENSIONS</a></li>
+          <li><a href="/faq/#what-is-a-quarkus-extension" class="">USE EXTENSIONS</a></li>
+          <li><a href="/guides/writing-extensions" class="">CREATE EXTENSIONS</a></li>
+          <li><a href="https://hub.quarkiverse.io" class="">SHARE EXTENSIONS</a></li>
+        </ul>
+      </li>
+      <li class="dropdown">
+        <span>Community<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/support/" class="">SUPPORT</a></li>
+          <li><a href="/blog" class="active">BLOG</a></li>
+          <li><a href="/discussion" class="">DISCUSSION</a></li>
+          <li><a href="/working-groups" class="">WORKING GROUPS</a></li>
+          <li><a href="/insights" class="">PODCAST</a></li>
+          <li><a href="/events" class="">EVENTS</a></li>
+          <li><a href="/newsletter" class="">NEWSLETTER</a></li>
+          <li><a href="https://github.com/orgs/quarkusio/projects/13/views/1" class="">ROADMAP</a></li>
+          <li><a href="/benefactors" class="">BENEFACTORS</a></li>
+          </ul>
+      </li>
+      <li>
+        <a href="https://code.quarkus.io" class="button-cta secondary white">START CODING</a>
+      </li>
+      <li class="dropdown">
+        <span><i class="fas fa-globe langicon"></i><i class="fas fa-chevron-down"></i></span>
+        <ul class="submenu">
+          <li><a href="https://quarkus.io/blog/quarkus-insights-255-faster-leaner-predictable-quarkus/" >OFFICIAL (ENGLISH)</a></li>
+          <li><a href="https://pt.quarkus.io/blog/quarkus-insights-255-faster-leaner-predictable-quarkus/">PORTUGUÊS (BR)</a></li>
+          <li><a href="https://es.quarkus.io/blog/quarkus-insights-255-faster-leaner-predictable-quarkus/">ESPAÑOL</a></li>
+          <li><a href="https://cn.quarkus.io/blog/quarkus-insights-255-faster-leaner-predictable-quarkus/">简体中文</a></li>
+          <li><a href="https://ja.quarkus.io/blog/quarkus-insights-255-faster-leaner-predictable-quarkus/">日本語</a></li>
+          </ul>
+      </li>
+      <li>
+        <button type="button" class="modeswitcher" id='theme-toggle'><i class="fas fa-sun" aria-hidden="true"></i><i class="fas fa-moon" aria-hidden="true"></i><i class="fas fa-cog" aria-hidden="true"></i></button>
+      </li>
+    </ul>
+      </nav>
+    </div>
+  </div>
+</div>
+<div class="content">
+<div class="full-width-breadcrumb-bg align-self">
+    <div class="width-12-12">
+        <p class="returnlink"><a href="/blog">Blog</a> <i class="fas fa-chevron-right"></i> Quarkus Insights #255: Faster, Leaner, Predictable — Quarkus in the Real World</p>
+    </div>
+</div>
+
+<div class="post-page grid-wrapper">
+    <div class="width-8-12 width-12-12-m doc-content">
+        <div class="grid-wrapper">
+            <div class="width-12-12">
+                <div class="post-date">
+                    August 03, 2026
+                    <span class="tags"><a href="/blog/tag/quarkus-insights">#quarkus-insights</a></span>
+                </div>
+                <h1 class="post-title">Quarkus Insights #255: Faster, Leaner, Predictable — Quarkus in the Real World</h1>
+                <div class="grid-wrapper">
+                    <div class="width-12-12 byline-wrapper">
+                        <div class="byline">
+                            
+                            <img class="headshot" src="https://www.gravatar.com/avatar/79a19dd43fbe2d3767ec71aba84d5ed0" alt="James Cobb avatar">
+                            <a href="/author/jcobb">James Cobb</a>
+                        </div>
+                    </div>
+                    <div class="width-12-12">
+                        <p class="insights-episode">
+                            <i class="fas fa-video"></i>
+                            Summary of Quarkus Insights <a href="https://youtube.com/live/BWr3NXgMQds" target="_blank" rel="noopener">episode #255</a>
+                        </p>
+                    </div>
+                    <div class="width-12-12">
+<div class="paragraph">
+<p>この要約は AI を使用して生成され、人間によってレビューされました。詳細については <a href="https://youtube.com/live/BWr3NXgMQds">ビデオを視聴</a> してください。</p>
+</div>
+<div class="sect1">
+<h2 id="_quarkus_insights_255_faster_leaner_predictable_quarkus_in_the_real_world">Quarkus Insights #255: より速く、より軽く、予測可能に — 現実世界における Quarkus</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>現在 <a href="https://www.bmw.ro/ro/index.html">BMW Romania</a> IT ハブで CTO を務める Alex Diniș 氏は、エピソード 255 で非常に実践的な視点をもたらしてくれました。抽象的なベンチマークや Hello-world デモの代わりに、彼は同じサービスを Spring Boot と Quarkus で 1 回ずつ構築しました。これには埋め込み ML 感情分類器も含まれており、本番環境で重要となるすべての項目を測定しました。その結果は、生の数値とそれに基づくクラウドコスト計算のチートシートとなっています。</p>
+</div>
+<iframe width="560" height="315" src="https://www.youtube.com/embed/BWr3NXgMQds" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_quarkus_news">Quarkus ニュース</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>ベンチマークの前に、手短にニュースをまとめます。先週 Quarkus 3.38 がリリースされました。最新技術をいち早く取り入れたい方には、待望の <a href="https://github.com/FasterXML/jackson">Jackson</a> 3 への移行が main ブランチにマージされたばかりです。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_why_hello_world_benchmarks_are_not_enough">Hello-World ベンチマークだけでは不十分な理由</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Alex 氏はよくあるシナリオから話を始めました。午前 3 時のトラフィック急増により、 <a href="https://kubernetes.io/">Kubernetes</a> 上でスケールアウトが発生します。2 つの新しい Pod が要求されます。Spring Boot では、各 Pod の起動に 5.6 秒かかります。この 5 秒以上の間に、リクエストがキューに溜まり、タイムアウトが発生し、ユーザーが更新ボタンを連打し始めます。そして、そのリフレッシュの嵐が状況をさらに悪化させます。根本原因はバグではなく、数ヶ月あるいは数年前に決定されたフレームワーク初期化の仕様によるもので、大規模環境において静かに悪影響を及ぼしているのです。</p>
+</div>
+<div class="paragraph">
+<p>その影響を具体的な数値で示すため、Alex 氏は実用的なテストアプリケーションを構築しました。同じ REST エンドポイント、同じビジネスロジック、感情分類のための同じ埋め込み ML モデルを使用し、同一のハードウェア上で、最大 5,000 件の並列リクエスト負荷をかけて両方のフレームワークにデプロイしました。彼は既存の負荷テストツールを使わず、素の Java で独自のレイテンシー測定ツールを作成しました。これにより、スレッドスケジューリングの影響を受けることなく、タイマーがいつ開始され停止したかを完全に把握できるようにしました。</p>
+</div>
+<div class="paragraph">
+<p>キャプチャされた指標は、JVM 起動時間、ネイティブ起動時間、アイドル時のメモリー、負荷時のメモリー、 <a href="https://www.docker.com/">Docker</a> イメージサイズ、そして本番環境で実際に重要となるレイテンシーのパーセンタイル (P50、P95、P99) の 6 つです。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_startup_time_jvm">起動時間: JVM</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>JVM 上の Quarkus は <strong>1.3 秒</strong> で起動しました。一方、Spring Boot は <strong>5.6 秒</strong> かかり、4.3 秒の差がありました。</p>
+</div>
+<div class="paragraph">
+<p>この差は単体で見ればわずかに思えるかもしれませんが、エンタープライズ規模ではそうではありません。1 日に 200 回のスケールアウトイベントがあり、それぞれ 2 つの Pod が起動すると仮定します。つまり 400 回の Pod 起動が発生し、4.3 秒の差を掛け合わせると、合計で <strong>Kubernetes がプロビジョニングしたものの、まだトラフィックを処理できないキャパシティーが 1 日あたり約 30 分間</strong> 生じることになります。秒間 50 リクエストの場合、これは <strong>1 日あたり約 100,000 件の遅延または失敗したリクエスト</strong> に相当します。これは SLA の見直しを迫られ、インフラチームが深夜に呼び出されるような数値です。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_startup_time_native">起動時間: ネイティブ</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>ネイティブの比較において、Alex 氏は最初の結果が間違いだと思い、測定を 3 回やり直しました。Quarkus Native は <strong>約 200 ミリ秒</strong> で起動しました。Spring Boot Native は <strong>約 2 秒</strong> で、10 倍の差がありました。</p>
+</div>
+<div class="paragraph">
+<p>この比率も驚異的ですが、絶対値も同様に重要です。200 ms であれば、ほとんどのユーザーが気づく前に「ゼロからのスケール」を行って復帰できます。2 秒かかると、ゼロへのスケール (scale-to-zero) はユーザー体験を損なう要因になります。Alex 氏は、ここでサーバーレスの議論が理論上の話ではなくなると指摘しました。200 ms のコールドスタートであれば、 <a href="https://www.graalvm.org/">GraalVM</a> ネイティブイメージにより、以前は常時稼働の Pod が必要だったワークロードでも、FaaS (Functions-as-a-Service) が真に実用的になります。</p>
+</div>
+<div class="paragraph">
+<p>彼はまた、Quarkus Native のエコシステムが大幅に成熟していることにも言及しました。エッジケースの脆さを示すためにリフレクション関連のコンパイルエラーを発生させようと試みましたが、できませんでした。エクステンションのエコシステムがほとんどのケースを自動的に処理してくれるからです。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_memory_idle_and_under_load">メモリー: アイドル時と負荷時</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><strong>アイドルメモリー</strong> は、Pod を維持するためだけに 24 時間 365 日支払うコストです。Quarkus のアイドル時: <strong>88 MB</strong>。Spring Boot のアイドル時: <strong>204 MB</strong>。約 2.5 倍の差があります。</p>
+</div>
+<div class="paragraph">
+<p>標準的な 8 GB ノードで 200 個の Pod を稼働させる場合、計算すると <strong>Quarkus では 3 台のノード</strong> が必要なのに対し、 <strong>Spring Boot では 7 台</strong> 必要になります。これらの 200 個の Pod を <a href="https://aws.amazon.com/">AWS</a> T3A Large オンデマンドインスタンスで実行すると、リージョンにもよりますが、アイドルメモリーの差だけで <strong>月額 243 ドルから 280 ドル</strong> のコストがかかります。これは、トラフィックを一切処理せず、ビジネスロジックも実行していないキャパシティーに対して支払われるものです。</p>
+</div>
+<div class="paragraph">
+<p>負荷がかかっている状態でも、この比率は維持されました。Quarkus のピークは <strong>412 MB</strong> でしたが、Spring Boot は <strong>827 MB</strong> 近くまで上昇しました。これは単一の時点だけでなく、ワークロードの全期間を通じて約 2 倍の差です。Alex 氏は、負荷時の数値を GC プレッシャーの低減の証拠として捉えています。Spring Boot のヒープは 900 MB に近づき、より頻繁にガベージコレクションを行い、サイクルごとに多くのメモリを割り当てています。</p>
+</div>
+<div class="paragraph">
+<p>これを負荷のかかったシナリオに当てはめると、412 MB の Pod 200 個で 14〜15 台のノードが必要な Quarkus に対し、827 MB の Spring Boot では 29 台のノードが必要になります。この差である <strong>14 台の追加ノード</strong> こそが、Alex 氏がこのトークの仮タイトルとした「<em>月々 850 ドルがどこへ消えているのか、誰も教えてくれない</em>」という <strong>月額約 850 ドル</strong> の根拠です。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_docker_image_size">Docker イメージサイズ</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>イメージサイズの差は 13 MB で、無視されがちです。しかし Alex 氏は無視しませんでした。100 個のサービスが 1 日 5 回ずつデプロイされると、1 日に 500 回のイメージプルが発生します。これに 13 MB を掛けると、Quarkus のイメージを使用することで <strong>1 日あたり 6.5 GB のデータ転送量が削減</strong> されます。クロスリージョン構成の 3 つの環境 (開発、ステージング、本番) で考えると、年間で約 <strong>750 ドル</strong> の節約になります。劇的な額ではありませんが、本来支払う必要のないお金です。</p>
+</div>
+<div class="paragraph">
+<p>より重要なのは、イメージが小さいことで <strong>ロールアウトが 1 日あたり 4 分から 13 分短縮</strong> されることです。ロールアウトが速くなれば、フィードバックループが速まり、インシデント対応が迅速になり、デプロイ時の影響範囲も抑えられます。これらの利益を数値化するのは難しいですが、時間とともに蓄積されていきます。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_latency_p50_p95_and_p99">レイテンシー: P50、P95、および P99</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>ここでの話はもう少し複雑です。P50 (中央値レイテンシー) では、Spring Boot の方がわずかに高速でした。Alex 氏はこれが予想外であることを認め、未解決の疑問として挙げました。これは埋め込み ML モデルが各フレームワークのスレッドモデルとどのように相互作用するかに起因している可能性が高く、今後 Quarkus チームと調査する予定だそうです。</p>
+</div>
+<div class="paragraph">
+<p>彼にとってより重要だったのは P99 でした。Quarkus は、どれだけ高い負荷をかけても <strong>2 秒未満</strong> (最大 1,963 ms) を維持しました。Spring Boot の P99 は <strong>4.5 秒</strong> を超え、ここでも約 2 倍の差が出ました。</p>
+</div>
+<div class="paragraph">
+<p>実務上の影響として、その 1% のリクエストは、フォームの入力に数分費やした後に画面が固まってしまった実際のユーザーを指します。彼らは更新ボタンを押します。その再試行が負荷を増やします。さらに多くの P99 レスポンスが遅くなります。さらなる再試行が発生します。このスノーボール効果は、特に基盤となるインフラのスケーリングやデータベースのコネクションプール設定が完璧でない場合、パフォーマンスの低下したサービスを完全な停止へと追い込む可能性があります。Alex 氏は、これと全く同じ失敗モードの診断を他社で手伝った経験を語りました。それは 6、7 ヶ月経ってようやく表面化したメモリーの問題で、ユーザーはログインできても何も操作できないという状態でした。</p>
+</div>
+<div class="paragraph">
+<p>エピソードのホストである Holly 氏は、「遅さは新しいダウン (停止) ですが、その遅さが実際のダウンを引き起こすのです」とまとめました。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_translating_numbers_into_decisions">数値を意思決定に変換する</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Alex 氏は、これらすべてが次のスプリントの前にすべての Spring Boot サービスを書き換えるべきだという議論ではないことを明言しました。開発者の習熟コスト、移行リスク、既存のコードベースに蓄積された組織的知見など、切り替えコストは現実のものです。その代わりに、彼は約 1 週間で実行できる 3 つのステップを提案しました。</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><strong>好奇心を持つ — 自分の数値を見る。</strong> <code>docker stats</code> を確認し、クラスターのメトリクスダッシュボードを開いてください。多くのエンジニアは、自分のサービスが実行時に実際に何を消費しているかを見たことがありません。</p>
+</li>
+<li>
+<p><strong>計算する。</strong> アイドルメモリーの数値に Pod 数を掛け、ノードの価格を掛けます。それがベースラインとなります。</p>
+</li>
+<li>
+<p><strong>パイロット運用を行う。</strong> トラフィックが変動するステートレスなサービスを 1 つ選びます。既存の Spring Boot 版と並行して Quarkus で 2 週間稼働させます。メトリクスを収集します。ベースラインと比較します。決断は 0 か 100 かである必要はありません。1 つのサービスがクラウド利用料の 90% を占めており、そのサービスだけを変更すればよいことが判明するかもしれません。</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>彼はまた、文化的な側面についても指摘しました。ストレスを感じ、納期に追われているチームは、たとえ変化が明らかに有益であっても、変化を嫌います。この種の実験に最適なのは、チームに好奇心を持つ余裕がある時です。 <a href="https://quarkus.io/guides/spring-di">Quarkus for Spring Developers</a> ガイドは、彼自身の習熟に特に役立ちました。また、Spring の経験がないエンジニアがドキュメントから直接 Quarkus を導入することに成功していることにも言及しました。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_key_takeaways">主なまとめ</h2>
+<div class="sectionbody">
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><strong>JVM 起動時間: 1.3 秒 (Quarkus) 対 5.6 秒 (Spring Boot)</strong> — 4.3 秒の差は、エンタープライズ規模の Pod 入れ替わり率では、1 日あたり 30 分のデッドキャパシティーになります。</p>
+</li>
+<li>
+<p><strong>ネイティブ起動時間: 約 200 ミリ秒 (Quarkus) 対 約 2 秒 (Spring Boot)</strong> — 10 倍の差により、ゼロへのスケールを行うサーバーレスが真に実用的になります。</p>
+</li>
+<li>
+<p><strong>アイドルメモリー: 88 MB 対 204 MB</strong> — 2.5 倍の差があり、200 個の Pod 運用で Kubernetes ノードが 7 台ではなく 3 台で済みます。</p>
+</li>
+<li>
+<p><strong>負荷時のメモリー: 412 MB 対 827 MB</strong> — 約 2 倍の比率は、アイドル時だけでなくワークロードのライフサイクル全体で維持されます。</p>
+</li>
+<li>
+<p><strong>月額 850 ドルの節約</strong> という数値は、負荷のかかった 200 個の Spring Boot Pod をホストするために、Quarkus と比較して 14 台の追加の AWS T3A Large ノードが必要になることから算出されています。</p>
+</li>
+<li>
+<p><strong>Docker イメージサイズの削減</strong> はデプロイ頻度に応じて蓄積されます。100 個のサービスがそれぞれ 1 日 5 回デプロイされる場合、1 日あたりの転送量は 6.5 GB 削減されます。</p>
+</li>
+<li>
+<p><strong>P99 レイテンシー: 2 秒未満 (Quarkus) 対 4.5 秒超 (Spring Boot)</strong> — テールレイテンシーは再試行やスノーボール効果、最終的な停止を引き起こすため、最も重要です。</p>
+</li>
+<li>
+<p><strong>平均値は本番環境の診断には役に立たない</strong> — 一見健全に見える平均レイテンシーの裏で、P99 では実際のユーザーがタイムアウトしている可能性があります。</p>
+</li>
+<li>
+<p><strong>大規模環境では小さな数値の積み重ねが無視できなくなる</strong> — すべてのメトリクスを、Pod 数とデプロイ頻度に照らして評価してください。</p>
+</li>
+<li>
+<p><strong>「すべてを書き換えろ」というアドバイスではない</strong> — ベースラインを測定し、1 つのサービスで 2 週間のパイロット運用を行い、十分な情報に基づいて意思決定を行ってください。</p>
+</li>
+</ol>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_conclusion">まとめ</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Alex 氏のトークは、会社の Slack チャンネルでスクリーンショットが共有されるような種類のエピソードです。なぜなら、通常はベンチマーク記事の中に留まっているパフォーマンスの主張を、エンジニアリングの意思決定を促す言葉（月々のクラウド利用料、ノード数、そして誰も見ていなかった P99 から生じるユーザー向けの連鎖的な障害）に変換しているからです。数値は再現可能であり、手法は透明で、結論はあえて控えめです。何を選択し、なぜ選択するのかを知り、パイロット運用を行い、数学にその正当性を語らせましょう。</p>
+</div>
+<div class="sect5">
+<h6 id="_watch_the_full_episode_on_the_quarkus_youtube_channel_alexs_benchmark_summary_is_also_available_on_linkedin">エピソードの全編は &lt;a href="https://www.youtube.com/quarkusio"&gt;Quarkus YouTube チャンネル&lt;/a&gt; で視聴できます。Alex 氏のベンチマーク要約は &lt;a href="https://www.linkedin.com/"&gt;LinkedIn&lt;/a&gt; でも公開されています。</h6>
+
+</div>
+</div>
+</div>                    </div>
+                    <div class="width-12-12">
+                        <p class="insights-episode-footer"><a href="/insights">See all Quarkus Insights episodes &rsaquo;</a></p>
+                    </div>
+                    <div class="width-12-12"><div class="share-page">
+  <a class="share-linkedin" href="https://www.linkedin.com/shareArticle?mini=true&url=https://quarkus.io/blog/quarkus-insights-255-faster-leaner-predictable-quarkus/&title=Quarkus%20Insights%20%23255%3A%20Faster%2C%20Leaner%2C%20Predictable%20%E2%80%94%20Quarkus%20in%20the%20Real%20World" rel="nofollow" target="_blank" title="Share on LinkedIn">
+    <i class="fa-brands fa-linkedin fa-xl"></i>
+  </a>
+  <a class="share-x" href="https://x.com/intent/tweet?text=Quarkus%20Insights%20%23255%3A%20Faster%2C%20Leaner%2C%20Predictable%20%E2%80%94%20Quarkus%20in%20the%20Real%20World&url=https://quarkus.io/blog/quarkus-insights-255-faster-leaner-predictable-quarkus/&via=quarkusio&related=quarkusio" rel="nofollow" target="_blank" title="Share on X">
+    <i class="fa-brands fa-square-x-twitter fa-xl"></i>
+  </a>
+  <a class="share-facebook" href="https://facebook.com/sharer.php?u=https://quarkus.io/blog/quarkus-insights-255-faster-leaner-predictable-quarkus/" rel="nofollow" target="_blank" title="Share on Facebook">
+    <i class="fa-brands fa-square-facebook fa-xl"></i>
+  </a>
+  <a class="share-reddit" href="http://www.reddit.com/submit?url=https://quarkus.io/blog/quarkus-insights-255-faster-leaner-predictable-quarkus/" onclick="window.open(this.href, 'pop-up', 'left=20,top=20,width=900,height=500,toolbar=1,resizable=0'); return false;" title="Share on Reddit" >
+    <i class="fa-brands fa-square-reddit fa-xl"></i>
+  </a>
+  <a class="share-email" href="mailto:?subject=Quarkus%20Insights%20%23255%3A%20Faster%2C%20Leaner%2C%20Predictable%20%E2%80%94%20Quarkus%20in%20the%20Real%20World&amp;body=Quarkus%20Insights%20%23255%3A%20Faster%2C%20Leaner%2C%20Predictable%20%E2%80%94%20Quarkus%20in%20the%20Real%20World%20https://quarkus.io/blog/quarkus-insights-255-faster-leaner-predictable-quarkus/" title="Share via Email" >
+    <i class="fa-solid fa-envelope fa-xl"></i>
+  </a>
+</div>
+</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="post-page grid-wrapper">
+    <div class="width-8-12 width-12-12-m doc-content">
+        <script src="https://giscus.app/client.js"
+                data-repo="quarkusio/quarkus"
+                data-repo-id="MDEwOlJlcG9zaXRvcnkxMzk5MTQ5MzI="
+                data-category="Quarkus Blog/Website"
+                data-category-id="DIC_kwDOCFbutM4CAFFV"
+                data-mapping="og:title"
+                data-reactions-enabled="1"
+                data-emit-metadata="0"
+                data-theme="preferred_color_scheme"
+                data-lang="en"
+                crossorigin="anonymous"
+                async>
+        </script>
+    </div>
+</div>
+
+
+
+
+
+
+
+
+
+</div>
+
+<div class="content project-footer">
+  <div class="footer-section">
+    <div class="logo-wrapper">
+      <a href="/"><img loading="lazy" src="/assets/images/quarkus_logo_horizontal_rgb_reverse.svg" class="project-logo" title="Quarkus" alt="Quarkus"></a>
+    </div>
+  </div>
+  <div class="grid-wrapper">
+    <p class="grid__item width-3-12">Quarkus is open. All dependencies of this project are available under the <a href='https://www.apache.org/licenses/LICENSE-2.0' target='_blank'>Apache Software License 2.0</a> or compatible license. <i class='fab fa-creative-commons'></i><i class='fab fa-creative-commons-by'></i> <a href='https://creativecommons.org/licenses/by/3.0/' target='_blank'>CC by 3.0</a><br /><br />This website was built with <a href='https://iamroq.dev/' target='_blank'>Roq</a> on Quarkus, is hosted on <a href='https://pages.github.com/' target='_blank'>GitHub Pages</a> and is completely open source. If you want to make it better, <a href='https://github.com/quarkusio/quarkusio.github.io' target='_blank'>fork the website</a> and show us what you’ve got.</p>
+
+      <div class="width-1-12 project-links">
+        <span>ナビゲーション</span>
+        <ul class="footer-links">
+            <li><a href="/" target="_blank">ホーム</a></li>
+            <li><a href="/about" target="_blank">Quarkusについて</a></li>
+            <li><a href="/blog" target="_blank">ブログ</a></li>
+            <li><a href="/insights" target="_blank">ポッドキャスト</a></li>
+            <li><a href="/events" target="_blank">イベント</a></li>
+            <li><a href="/newsletter" target="_blank">ニュースレター</a></li>
+            <li><a href="/userstories" target="_blank">ユーザーストーリー</a></li>
+            <li><a href="https://github.com/orgs/quarkusio/projects/13/views/1" target="_blank">ロードマップ</a></li>
+            <li><a href="/releases" target="_blank">Releases</a></li>
+            <li><a href="/security" target="_blank">セキュリティ&nbsp;ポリシー</a></li>
+            <li><a href="/usage" target="_blank">使用方法</a></li>
+            <li><a href="/brand" target="_blank">ブランド</a></li>
+            <li><a href="/desktopwallpapers" target="_blank">壁紙</a></li>
+            <li><a href="https://www.redhat.com/en/about/privacy-policy" target="_blank">プライバシーポリシー</a></li>
+            <li><a href="/sitemap" target="_blank">Sitemap</a></li>
+        </ul>
+      </div>
+      <div class="width-1-12 project-links">
+        <span>フォローする</span>
+        <ul class="footer-links">
+            <li><a href="https://x.com/quarkusio" target="_blank">X</a></li>
+            <li><a href="https://bsky.app/profile/quarkus.io" target="_blank">Bluesky</a></li>
+            <li><a rel="me" href="https://fosstodon.org/@quarkusio" target="_blank">Mastodon</a></li>
+            <li><a href="https://www.threads.com/@quarkusio" target="_blank">Threads</a></li>
+            <li><a href="https://www.facebook.com/quarkusio" target="_blank">Facebook</a></li>
+            <li><a href="https://www.linkedin.com/company/quarkusio/" target="_blank">Linkedin</a></li>
+            <li><a href="https://www.youtube.com/channel/UCaW8QG_QoIk_FnjLgr5eOqg" target="_blank">Youtube</a></li>
+            <li><a href="https://www.tiktok.com/@quarkusio" target="_blank">TikTok</a></li>
+            <li><a href="https://www.instagram.com/quarkusio" target="_blank">Instagram</a></li>
+            <li><a href="https://github.com/quarkusio" target="_blank">GitHub</a></li>
+        </ul>
+      </div>
+      <div class="width-2-12 project-links">
+        <span>ヘルプ</span>
+        <ul class="footer-links">
+            <li><a href="/support" target="_blank">サポート</a></li>
+            <li><a href="/guides" target="_blank">ガイド</a></li>
+            <li><a href="/faq" target="_blank">FAQ</a></li>
+            <li><a href="/get-started" target="_blank">入門</a></li>
+            <li><a href="https://stackoverflow.com/questions/tagged/quarkus" target="_blank">Stack Overflow</a></li>
+            <li><a href="https://github.com/quarkusio/quarkus/discussions" target="_blank">ディスカッション</a></li>
+            <li><a href="https://groups.google.com/forum/#!forum/quarkus-dev" target="_blank">開発メーリングリスト</a></li>
+            <li><a href="https://stats.uptimerobot.com/ze1PfweT2p" target="_blank">Quarkus サービスステータス</a></li>
+        </ul>
+      </div>
+      <div class="width-1-12 project-links">
+        <span>言語</span>
+        <ul class="footer-links">
+            <li><a href=" https://quarkus.io/ " target="_blank">English</a></li>
+            <li><a href="https://pt.quarkus.io/" target="_blank">ポルトガル語 &nbsp;(ブラジル)</a></li>
+            <li><a href=" https://es.quarkus.io/ " target="_blank">Español</a></li>
+            <li><a href="https://cn.quarkus.io/" target="_blank">简体中文</a></li>
+            <li><a href=" https://ja.quarkus.io/ " target="_blank">日本語</a></li>
+        </ul>
+      </div>
+
+      <div class="width-4-12 more-links">
+        <span>Quarkusはコミュニティプロジェクトで構成されています</span>
+        <ul class="footer-links">
+            <li><a href="https://vertx.io/" target="_blank">Eclipse Vert.x</a></li>
+            <li><a href="https://smallrye.io" target="_blank">SmallRye</a></li>
+            <li><a href="https://hibernate.org" target="_blank">Hibernate ORM</a></li>
+            <li><a href="https://netty.io" target="_blank">Netty</a></li>
+            <li><a href="https://resteasy.github.io" target="_blank">RESTEasy</a></li>
+            <li><a href="https://camel.apache.org" target="_blank">Apache Camel</a></li>
+            <li><a href="https://microprofile.io" target="_blank">Eclipse MicroProfile</a></li>
+            <li><a href="https://code.quarkus.io/" target="_blank">その他多数...</a></li>
+        </ul>
+      </div>
+  </div>
+</div>
+<div class="content cf-footer">
+  <div class="flexcontainer">
+    <div class="cf-logo">
+      <a class="cf-logo" href="https://www.commonhaus.org/" target="_blank"><img loading="lazy" src="https://raw.githubusercontent.com/commonhaus/artwork/main/foundation/brand/svg/CF_logo_horizontal_single_reverse.svg" alt="Commonhaus Foundation logo"/></a>
+    </div>
+    <div class="license">
+      Copyright © <a href="/">Quarkus</a>. All rights reserved. For details on our trademarks, please visit our <a href="https://www.commonhaus.org/policies/trademark-policy/">Trademark Policy</a> and <a href="https://www.commonhaus.org/trademarks/">Trademark List</a>. Trademarks of third parties are owned by their respective holders and their mention here does not suggest any endorsement or association.
+    </div>
+  </div>
+</div>
+
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/2.1.4/jquery.min.js" integrity="sha384-8gBf6Y4YYq7Jx97PIqmTwLPin4hxIzQw5aDmUg/DDhul9fFpbbLcLh3nTIIDJKhx" crossorigin="anonymous"></script>
+<script type="text/javascript" src="/assets/javascript/mobile-nav.js"></script>
+<script type="text/javascript" src="/assets/javascript/scroll-down.js"></script>
+<script src="/guides/javascript/config.js" type="text/javascript"></script>
+<script src="/assets/javascript/guides-version-dropdown.js" type="text/javascript"></script>
+<script src="/assets/javascript/guide-nav-drawer.js" type="text/javascript"></script>
+<script src="/assets/javascript/guide-toc-scroll.js" type="text/javascript"></script>
+<script src="/assets/javascript/back-to-top.js" type="text/javascript"></script>
+<script src="/assets/javascript/clipboard.min.js" type="text/javascript"></script>
+<script src="/assets/javascript/copy.js" type="text/javascript"></script>
+<script src="/assets/javascript/asciidoc-tabs.js" type="text/javascript"></script>
+<script src="/assets/javascript/future-date.js" type="text/javascript"></script>
+<script src="/assets/javascript/randomize.js" type="text/javascript"></script>
+<script src="/assets/javascript/time.js" type="text/javascript"></script>
+</body>
+
+</html>

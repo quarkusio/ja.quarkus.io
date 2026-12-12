@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+
+
+
+    <title>Quarkus Insights #257: Optimizing Java Workloads on OpenShift & Kubernetes - Quarkus</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="
+  connect-src 'self' https://analytics.ossupstream.org/ https://search.quarkus.io https://ajax.googleapis.com;
+  script-src 'self' 'unsafe-inline' 'unsafe-eval'
+      
+      https://app.requestly.io/
+      jsonip.com
+      https://ajax.googleapis.com
+      https://use.fontawesome.com
+      http://www.youtube.com
+      https://giscus.app
+      https://analytics.ossupstream.org/
+      https://app.mailjet.com;
+
+  style-src 'self' https://fonts.googleapis.com https://use.fontawesome.com;
+  img-src 'self' * data:;
+  media-src 'self';
+  frame-src https://www.youtube.com https://player.restream.io https://app.mailjet.com http://xy0p2.mjt.lu https://mj.quarkus.io https://giscus.app;
+  base-uri 'none';
+  object-src 'none';
+  form-action 'none';
+  font-src 'self' https://use.fontawesome.com https://fonts.gstatic.com;" />
+    <script src="/assets/javascript/highlight.pack.js" type="text/javascript"></script>
+    <meta name="description" content="Rob Sedor, Architect at Red Hat, joins the show to share essential strategies for optimizing Java workloads in containerized environments. From container-aware JVM settings and GC selection to Project Leyden, gRPC performance, and using Project Panama with ONNX for local AI, this episode is a blueprint for cloud efficiency.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@QuarkusIO">
+    <meta name="twitter:creator" content="@QuarkusIO">
+    <meta property="og:url" content="https://quarkus.io/blog/quarkus-insights-257-optimizing-java-workloads-on-openshift-kubernetes/" />
+    <meta property="og:title" content="Quarkus Insights #257: Optimizing Java Workloads on OpenShift &amp; Kubernetes" />
+    <meta property="og:description" content="Rob Sedor, Architect at Red Hat, joins the show to share essential strategies for optimizing Java workloads in containerized environments. From container-aware JVM settings and GC selection to Project Leyden, gRPC performance, and using Project Panama with ONNX for local AI, this episode is a blueprint for cloud efficiency." />
+    <meta property="og:image" content="https://quarkus.io/assets/images/quarkus_card.png" />
+    <link rel="canonical" href="https://quarkus.io/blog/quarkus-insights-257-optimizing-java-workloads-on-openshift-kubernetes/">
+    <link rel="shortcut icon" type="image/png" href="/favicon.ico" >
+    <link rel="stylesheet" href="/guides/stylesheet/config.css" />
+    <script type="module" src="/static/bundle/app-UNQQD6ED.js"></script>
+      <link rel="stylesheet" href="/static/bundle/app-ZVWIIDQN.css" />
+    <link rel="stylesheet" href="https://use.fontawesome.com/releases/v6.5.2/css/all.css" crossorigin="anonymous">
+    <link rel="alternate" type="application/rss+xml"  href="/feed.xml" title="Quarkus - Supersonic Subatomic Java">
+
+  <!-- SEO ALTERNATES -->
+  <link rel="alternate" type="text/markdown" href="https://quarkus.io/blog/quarkus-insights-257-optimizing-java-workloads-on-openshift-kubernetes/index.md" />
+    <script src="/assets/javascript/hl.js" type="text/javascript"></script>
+    <link rel="alternate" hreflang="x-default" href="https://quarkus.io/" />
+    <script src="/assets/javascript/tracking.js"></script>
+    <script src="/assets/javascript/colormode.js" type="text/javascript"></script>
+
+</head>
+
+<body class="post">
+
+<div class="nav-wrapper">
+  <div class="grid-wrapper">
+    <div class="width-12-12">
+      <input type="checkbox" id="checkbox" />
+      <nav id="main-nav" class="main-nav">
+        <div class="logo-wrapper">
+           <a href="/"><img src="/assets/images/quarkus_logo_horizontal_rgb_600px_reverse.webp" class="project-logo" title="Quarkus" alt="Quarkus"></a>
+        </div>
+    <label class="nav-toggle" for="checkbox">
+      <i class="fa fa-bars"></i>
+    </label>
+    <ul id="menu" class="menu">
+      <li class="dropdown">
+        <span>Why<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/about" class="">WHAT IS QUARKUS?</a></li>
+          <li><a href="/developer-joy" class="">DEVELOPER JOY</a></li>
+          <li><a href="/performance" class="">PERFORMANCE</a></li>
+          <li><a href="/kubernetes-native" class="">KUBERNETES NATIVE</a></li>
+          <li><a href="/standards" class="">STANDARDS</a></li>
+          <li><a href="/versatility" class="">VERSATILITY</a></li>
+          <li><a href="/container-first" class="">CONTAINER FIRST</a></li>
+          <li class="tertiarydropdown">
+            <span>USING SPRING?<i class="fas fa-chevron-down"></i></span>
+            <ul class="tertiarymenu">
+              <li><a href="/spring" class="">SPRING OVERVIEW</a></li>
+              <li><a href="/spring/migrate/" class="">MIGRATE TO QUARKUS</a></li>
+            </ul>
+          </li>
+          <li class="tertiarydropdown">
+            <span>AI<i class="fas fa-chevron-down"></i></span>
+            <ul class="tertiarymenu">
+              <li><a href="/ai" class="">AI OVERVIEW</a></li>
+              <li><a href="/java-for-ai" class="">JAVA FOR AI</a></li>
+              <li><a href="/quarkus-for-ai" class="">WHY QUARKUS FOR AI</a></li>
+              <li><a href="/ai-blueprints" class="">AI BLUEPRINTS</a></li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+      <li class="dropdown">
+        <span>Learn<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/get-started" class="">GET STARTED</a></li>
+          <li><a href="/guides" class="">DOCUMENTATION</a></li>
+          <li><a href="/releases/" class="">RELEASES</a></li>
+          <!-- Note that quarkus.io is hardcoded here, because the almanac is served from quarkusio/almanac, not by this site (nor by its pt, es, cn and ja sites) -->
+          <li><a href="https://quarkus.io/almanac/" class="">RELEASE ALMANAC</a></li>
+          <li><a href="/userstories/" class="">USER STORIES</a></li>  
+          <li><a href="/qtips" class="">"Q" TIP VIDEOS</a></li>          
+          <li><a href="/books" class="">BOOKS</a></li>
+          <li><a href="/workshops" class="">WORKSHOPS</a></li>
+          </ul>
+      </li>
+      <li class="dropdown">
+        <span>Extensions<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <!-- Note that quarkus.io is hardcoded here, because it is the only url which supports extensions -->
+          <li><a href="https://quarkus.io/extensions/" class="">BROWSE EXTENSIONS</a></li>
+          <li><a href="/faq/#what-is-a-quarkus-extension" class="">USE EXTENSIONS</a></li>
+          <li><a href="/guides/writing-extensions" class="">CREATE EXTENSIONS</a></li>
+          <li><a href="https://hub.quarkiverse.io" class="">SHARE EXTENSIONS</a></li>
+        </ul>
+      </li>
+      <li class="dropdown">
+        <span>Community<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/support/" class="">SUPPORT</a></li>
+          <li><a href="/blog" class="active">BLOG</a></li>
+          <li><a href="/discussion" class="">DISCUSSION</a></li>
+          <li><a href="/working-groups" class="">WORKING GROUPS</a></li>
+          <li><a href="/insights" class="">PODCAST</a></li>
+          <li><a href="/events" class="">EVENTS</a></li>
+          <li><a href="/newsletter" class="">NEWSLETTER</a></li>
+          <li><a href="https://github.com/orgs/quarkusio/projects/13/views/1" class="">ROADMAP</a></li>
+          <li><a href="/benefactors" class="">BENEFACTORS</a></li>
+          </ul>
+      </li>
+      <li>
+        <a href="https://code.quarkus.io" class="button-cta secondary white">START CODING</a>
+      </li>
+      <li class="dropdown">
+        <span><i class="fas fa-globe langicon"></i><i class="fas fa-chevron-down"></i></span>
+        <ul class="submenu">
+          <li><a href="https://quarkus.io/blog/quarkus-insights-257-optimizing-java-workloads-on-openshift-kubernetes/" >OFFICIAL (ENGLISH)</a></li>
+          <li><a href="https://pt.quarkus.io/blog/quarkus-insights-257-optimizing-java-workloads-on-openshift-kubernetes/">PORTUGUÊS (BR)</a></li>
+          <li><a href="https://es.quarkus.io/blog/quarkus-insights-257-optimizing-java-workloads-on-openshift-kubernetes/">ESPAÑOL</a></li>
+          <li><a href="https://cn.quarkus.io/blog/quarkus-insights-257-optimizing-java-workloads-on-openshift-kubernetes/">简体中文</a></li>
+          <li><a href="https://ja.quarkus.io/blog/quarkus-insights-257-optimizing-java-workloads-on-openshift-kubernetes/">日本語</a></li>
+          </ul>
+      </li>
+      <li>
+        <button type="button" class="modeswitcher" id='theme-toggle'><i class="fas fa-sun" aria-hidden="true"></i><i class="fas fa-moon" aria-hidden="true"></i><i class="fas fa-cog" aria-hidden="true"></i></button>
+      </li>
+    </ul>
+      </nav>
+    </div>
+  </div>
+</div>
+<div class="content">
+<div class="full-width-breadcrumb-bg align-self">
+    <div class="width-12-12">
+        <p class="returnlink"><a href="/blog">Blog</a> <i class="fas fa-chevron-right"></i> Quarkus Insights #257: Optimizing Java Workloads on OpenShift & Kubernetes</p>
+    </div>
+</div>
+
+<div class="post-page grid-wrapper">
+    <div class="width-8-12 width-12-12-m doc-content">
+        <div class="grid-wrapper">
+            <div class="width-12-12">
+                <div class="post-date">
+                    August 17, 2026
+                    <span class="tags"><a href="/blog/tag/quarkus-insights">#quarkus-insights</a></span>
+                </div>
+                <h1 class="post-title">Quarkus Insights #257: Optimizing Java Workloads on OpenShift & Kubernetes</h1>
+                <div class="grid-wrapper">
+                    <div class="width-12-12 byline-wrapper">
+                        <div class="byline">
+                            
+                            <img class="headshot" src="https://www.gravatar.com/avatar/79a19dd43fbe2d3767ec71aba84d5ed0" alt="James Cobb avatar">
+                            <a href="/author/jcobb">James Cobb</a>
+                        </div>
+                    </div>
+                    <div class="width-12-12">
+                        <p class="insights-episode">
+                            <i class="fas fa-video"></i>
+                            Summary of Quarkus Insights <a href="https://youtube.com/live/UQWcXTB6Cfg" target="_blank" rel="noopener">episode #257</a>
+                        </p>
+                    </div>
+                    <div class="width-12-12">
+<div class="paragraph">
+<p>この要約は AI を使用して生成され、人間によってレビューされました。詳細については <a href="https://youtube.com/live/UQWcXTB6Cfg">動画を視聴</a> してください。</p>
+</div>
+<div class="sect1">
+<h2 id="_quarkus_insights_257_optimizing_java_workloads_on_openshift_kubernetes">Quarkus Insights #257: OpenShift および Kubernetes 上での Java ワークロードの最適化</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><a href="https://camel.apache.org/">Apache Camel</a> インテグレーションや低レイテンシーシステムにおいて輝かしい経歴を持つ <a href="https://www.redhat.com/">Red Hat</a> のアーキテクト、Rob Sedor 氏が、ホストの Eric Deandrea と共にエピソード 257 に登場し、エンタープライズの近代化における最大の摩擦点の一つである、 <a href="https://kubernetes.io/">Kubernetes</a> および <a href="https://www.redhat.com/en/technologies/cloud-computing/openshift">OpenShift</a> 上での <a href="https://openjdk.org/">Java</a> ワークロードの実行について取り組みます。</p>
+</div>
+<div class="paragraph">
+<p>Rob 氏は理論的なアドバイスではなく、JVM デプロイメントをデフォルトの制限を超えて調整する方法、最適なガベージコレクターの選択、コールドスタートの高速化、サービス間通信の最適化、さらにはローカル AI 推論のための <a href="https://www.python.org/">Python</a> サイドカーの排除など、一連の実用的な計算、ライブ診断、アーキテクチャーの洞察を披露してくれました。</p>
+</div>
+<iframe width="560" height="315" src="https://www.youtube.com/embed/UQWcXTB6Cfg" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_the_container_sizing_trap_why_legacy_java_8_fails">コンテナーサイジングの罠: レガシー Java 8 が失敗する理由</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Rob 氏は、古いレガシーワークロードをコンテナーに移行する組織が陥りやすい一般的な落とし穴を指摘することから議論を始めました。多くのエンタープライズアプリケーションはいまだに様々なバージョンの Java 8 で動作しています。特定のバックポートされたマイクロバージョン (<code>8u191</code> や <code>8u257</code> 以降など) を使用していない限り、古い JVM ランタイムはコンテナーを完全に認識しません。</p>
+</div>
+<div class="paragraph">
+<p>コンテナーを認識しない JVM がコンテナー内で起動すると、そのコンテナーに設定された cgroup の制限を確認しません。代わりに、基盤となる Linux ホストの <code>/proc/meminfo</code> を読み取ります。ホストに 64 GB の RAM がある場合、JVM は 64 GB あると認識します。デフォルトでは、JVM は可視メモリの 25% を最大ヒープサイズ (<code>-XX:MaxRAMPercentage</code>) として初期化するため、64 GB のホストでは 16 GB のヒープ制限に相当します。</p>
+</div>
+<div class="paragraph">
+<p>このレガシーな Pod を 512 MB の RAM に制限されたコンテナーにデプロイすると、即座に不整合が発生します。JVM は平然と 512 MB を超えるメモリを割り当てようとし、その結果、カーネルによってコンテナーが <code>OOMKilled</code> ステータスで即座に終了させられます。</p>
+</div>
+<div class="sect2">
+<h3 id="_remediation_modern_jdks_and_heap_tuning">対策: モダン JDK とヒープチューニング</h3>
+<div class="paragraph">
+<p>JDK 21 や JDK 25 のようなモダンな LTS ランタイムにアップグレードすることで、標準でコンテナー認識の問題は解決しますが、適切なヒープサイジングは依然として重要です。</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>MaxRAMPercentage を 75.0 に設定する</strong>: <code>-XX:MaxRAMPercentage=75.0</code> を介して設定することで、コンテナーメモリの 75% をヒープに割り当てます。</p>
+</li>
+<li>
+<p><strong>25% の余裕を残す</strong>: 残りの 25% は、ネイティブメモリ割り当て、メタスペース、JIT コンパイラーキャッシュ、ガベージコレクションのメタデータ、および OS スレッドスタックのための不可欠な余裕 (ヘッドルーム) です。ヒープをコンテナーメモリの 90% や 100% に過剰に割り当てることは、散発的なカーネル OOM kill の原因となります。</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_the_heisenbug_kubernetes_hpa_and_gc_thrashing">ハイゼンバグ: Kubernetes HPA と GC スラッシング</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Rob 氏のプレゼンテーションで最も印象的だった部分の一つは、Kubernetes 管理者がしばしば不意を突かれるオートスケールの 「ハイゼンバグ」 のデモンストレーションでした。</p>
+</div>
+<div class="paragraph">
+<p>デフォルトでは、Kubernetes Horizontal Pod Autoscaler (HPA) はコンテナープロセスの CPU とメモリの使用率を監視します。このプロセス主導のアプローチは、重いガベージコレクションの一時停止と組み合わさると、危険なフィードバックループを生み出します。</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><strong>GC スパイク</strong>: 負荷がかかると、デフォルトの <a href="https://openjdk.org/jeps/248">G1GC</a> のような 「stop-the-world」 スイープを実行するガベージコレクターにより、一時的な CPU 使用率のスパイクが発生します。</p>
+</li>
+<li>
+<p><strong>HPA の反応</strong>: HPA はこの CPU スパイクを検出し、サービスがクライアントトラフィックによって圧倒されていると判断してスケールアウトをトリガーし、3 つの新しい Pod を生成します。</p>
+</li>
+<li>
+<p><strong>ウォームアップのペナルティ</strong>: これらの新しい Pod が初期化される際、マイナーガベージコレクションとコンパイルオーバーヘッド (C1/C2 JIT ウォームアップ) が発生し、それら自体で初期 CPU スパイクが引き起こされます。</p>
+</li>
+<li>
+<p><strong>スラッシングのループ</strong>: HPA はこれらの新しい起動時のスパイクを見て、<strong>さらに</strong> 多くの容量が必要であると判断し、再びスケールアップします。Rob 氏は、初期化と GC オーバーヘッドによって実際に引き起こされた CPU スパイクを抑えようと必死に試みた結果、クラスターがスラッシングを起こし、20 個の Pod までスケールアップした後、クラスターが安定してからようやくスケールダウンする様子を観察したことがあります。</p>
+</li>
+</ol>
+</div>
+<div class="sect2">
+<h3 id="_remediation_requests_per_second_scaling">対策: 秒間リクエスト数 (RPS) によるスケーリング</h3>
+<div class="paragraph">
+<p>オートスケールのスラッシングを防ぐために、エンジニアは Kubernetes のスケーリングを生の CPU 使用率から切り離す必要があります。Rob 氏は、CPU ではなく HTTP の秒間リクエスト数に基づいて Pod をスケールさせるように <a href="https://keda.sh/">KEDA</a> または <a href="https://prometheus.io/">Prometheus</a> メトリクスアダプターを構成することを推奨しています。これにより、実際の着信ワークロード量に応じてのみスケーリングがトリガーされるようになります。</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_choosing_the_right_garbage_collector">適切なガベージコレクターの選択</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>デフォルトの G1GC は、大多数の標準的なエンタープライズアプリケーションに適していますが、Rob 氏は特定のデプロイシナリオに合わせて調整された代替のガベージコレクターと比較しました。</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>ZGC</strong>: <a href="https://openjdk.org/jeps/377">ZGC</a> は、数ギガバイトのヒープであっても一時停止時間を 1 ミリ秒未満に抑えるように設計された、並行・超低レイテンシーコレクターです。ただし、アプリケーションスレッドと並行して動作するため、CPU スループットのコストが高くなります。</p>
+</li>
+<li>
+<p><strong>Shenandoah GC</strong>: Red Hat によって開発された <a href="https://openjdk.org/jeps/189">Shenandoah GC</a> は優れた中間地点であり、ZGC に伝統的に関連付けられているような巨大なヒープサイズを必要とせずに、並行コンパクションを提供して一時停止時間を最小限に抑えます。これは、適応型ヒューリスティックを備えた <code>-XX:+UseShenandoahGC</code> を介して有効にできます。</p>
+</li>
+</ul>
+</div>
+<div class="sect2">
+<h3 id="_crucial_gc_settings_for_containers">コンテナーにおける重要な GC 設定</h3>
+<div class="paragraph">
+<p>コンテナー内で GC を調整する場合、JVM のスレッド数をコンテナーの制限に手動で合わせる必要があります。デフォルトでは、JVM はコンテナーの CPU クォータではなく、ホストの総 CPU コア数に基づいて並列 GC スレッドを生成する場合があります。</p>
+</div>
+<div class="paragraph">
+<p><code>-XX:ParallelGCThreads</code> と <code>-XX:ConcGCThreads</code> を使用して、割り当てられたコンテナー CPU 制限に一致するように GC スレッドを制限してください。これを怠ると、深刻なスレッド切り替えオーバーヘッドと CPU スラッシングが発生します。</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_appcds_vs_project_leyden_aot_caching">AppCDS vs Project Leyden AOT キャッシュ</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Rob 氏は、 <a href="https://docs.oracle.com/en/java/javase/11/vm/class-data-sharing.html">AppCDS</a> (Application Class Data Sharing) と、今後登場する <a href="https://openjdk.org/projects/leyden">Project Leyden</a> (AOT キャッシュ) の起動最適化の比較データを共有しました。</p>
+</div>
+<div class="paragraph">
+<p>標準的な Spring Boot アプリケーションの場合、AppCDS は、重要度の高いアプリケーション (特に 100 以上のクラス、 <a href="https://hibernate.org/">Hibernate</a>、および重いランタイムリフレクションを使用するもの) で、起動時間を 30% から 35% 大幅に改善します。</p>
+</div>
+<div class="paragraph">
+<p>しかし、Quarkus はビルド時にすでに最適化されており、コンパイル中にプリブート、リフレクションの解決、動的なクラスロードのオーバーヘッドの排除が行われているため、Quarkus で AppCDS を実行してもほとんど差はありません。</p>
+</div>
+<div class="sect2">
+<h3 id="_project_leyden_training_runs">Project Leyden トレーニングラン</h3>
+<div class="paragraph">
+<p>Quarkus が真に本領を発揮するのは Project Leyden です。トレーニングランが単に基本的な起動とシャットダウンのシーケンスをキャプチャするだけの他のフレームワークとは異なり、Quarkus は <code>maven-verify</code> を介して既存の統合テストスイートを活用し、AOT キャッシュファイルを構築します。これにより、生成されたキャッシュが高度に最適化され、非常にコンパクトになるため、Scale-to-Zero のサーバーレスを非常に実用的なものにする驚異的な速さのコールドスタートが実現します。</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_grpc_vs_rest_for_internal_microservices">内部マイクロサービスにおける gRPC と REST の比較</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>マイクロサービスアーキテクチャーを設計する際、Rob 氏はシンプルな経験則を提案しています。公開された外部向けの境界には REST API を使用し、内部のコンテナー間サービス通信にはデフォルトで <a href="https://grpc.io/">gRPC</a> を使用することです。</p>
+</div>
+<div class="paragraph">
+<p>ローカルマシン (<code>localhost</code> ループバック) での gRPC のテストは、ネットワークレイテンシーがないために REST が上回ることがあるため、誤解を招くことがよくあります。しかし、実際の Kubernetes クラスターネットワーク上では、gRPC は一貫して REST を 2 倍から 4 倍上回ります。</p>
+</div>
+<div class="paragraph">
+<p>gRPC は以下の機能によってこれを実現します。</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>HTTP/2 マルチプレキシング</strong>: 単一の TCP 接続上で複数のリクエストとレスポンスを多重化できるため、接続ネゴシエーションのボトルネックが解消されます。</p>
+</li>
+<li>
+<p><strong>バイナリ Protobuf シリアライゼーション</strong>: 冗長な JSON と比較して、ペイロードサイズが大幅に削減されます。</p>
+</li>
+<li>
+<p><strong>厳格なスキーマバージョニング</strong>: 組み込みのコントラクト適用により、安定した下位互換性のある API の進化が保証されます。</p>
+</li>
+</ul>
+</div>
+<div class="sect2">
+<h3 id="_scaling_websockets_with_kafka">Kafka による WebSocket のスケーリング</h3>
+<div class="paragraph">
+<p>リアルタイムのブラウザー通信について、Rob 氏は、接続を特定の Pod に固定して水平スケーリングを妨げる単純な <a href="https://html.spec.whatwg.org/multipage/web-sockets.html">WebSocket</a> 固定 (pinning) に対して警告しました。代わりに、水平方向のメッセージ配信を処理するために <a href="https://kafka.apache.org/">Apache Kafka</a> を WebSocket の背後に配置し、WebSocket 上でバイナリ Protobuf ペイロードを使用して Web パフォーマンスを劇的に向上させることを推奨しています。</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_project_panama_native_c_and_local_ai_inferencing">Project Panama: ネイティブ C++ とローカル AI 推論</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>従来、Java と高性能なネイティブコードの統合には、複雑でエラーが発生しやすいことで悪名高い <a href="https://docs.oracle.com/javase/8/docs/technotes/guides/jni/">JNI</a> (Java Native Interface) が必要でした。これは実行オーバーヘッドが高く、コンパイルも困難です。</p>
+</div>
+<div class="paragraph">
+<p><a href="https://openjdk.org/projects/panama">Project Panama</a> (Foreign Function &amp; Memory API) により、Java 開発者は、ネイティブに近い速度と JNI のボイラープレートなしで、ネイティブの <a href="https://isocpp.org/">C++</a> または <a href="https://www.rust-lang.org/">Rust</a> ライブラリー関数を直接リンクして実行できるようになりました。</p>
+</div>
+<div class="paragraph">
+<p>Rob 氏は、Panama を <a href="https://onnx.ai/">ONNX Runtime</a> および <a href="https://github.com/langchain4j/langchain4j">LangChain4j</a> と統合することで、Panama のパワーを実証しました。AI モデルを提供するためにリソースを大量に消費する別の Python サイドカーコンテナーを起動する代わりに、Rob 氏はローカルの C++ モデル (<code>all-miniLM-L6-v2</code>) をプロセス内で実行しました。</p>
+</div>
+<div class="paragraph">
+<p>この Panama ベースのアーキテクチャーにより、LangChain4j は Java プロセス内で直接ローカル AI モデル推論を呼び出すことができ、JNI やネットワークシリアライゼーションのオーバーヘッドを回避して、軽量で超低レイテンシーなローカル AI パイプラインを提供します。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_key_takeaways">主要な要点</h2>
+<div class="sectionbody">
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><strong>レガシーの罠を避ける</strong>: コンテナーを認識しない JVM (レガシー Java 8) は、cgroup の制限ではなくホスト RAM を読み取り、制限されたコンテナー内で即座にカーネルの <code>OOMKilled</code> クラッシュを引き起こします。</p>
+</li>
+<li>
+<p><strong>メモリ制限を最適化する</strong>: <code>-XX:MaxRAMPercentage=75.0</code> を構成してコンテナー RAM の 75% をヒープに割り当て、メタスペース、スレッドスタック、JIT コンパイルのために 25% を空けておきます。</p>
+</li>
+<li>
+<p><strong>HPA を CPU から切り離す</strong>: Stop-the-world GC の一時停止と Pod ウォームアップのスパイクは、オートスケールのフィードバックループを引き起こす可能性があります。代わりに HTTP の秒間リクエスト数に基づいて Pod をスケールさせるように KEDA を構成してください。</p>
+</li>
+<li>
+<p><strong>GC スレッドを制限する</strong>: <code>-XX:ParallelGCThreads</code> と <code>-XX:ConcGCThreads</code> を使用して、コンテナーの CPU クォータに合わせて GC スレッドの割り当てを制限し、深刻なホストのコンテキストスイッチを回避します。</p>
+</li>
+<li>
+<p><strong>中間地点としての Shenandoah GC</strong>: Shenandoah GC は高度な並行コンパクションモデルを提供し、ZGC のリソース要件なしに標準的なコンテナー形状で一時停止時間を低く抑えます。</p>
+</li>
+<li>
+<p><strong>AppCDS はフレームワークに依存する</strong>: AppCDS は Spring Boot の起動を 30% 以上高速化しますが、ビルド時にすでに完全に最適化されている Quarkus にはほとんど効果がありません。</p>
+</li>
+<li>
+<p><strong>Project Leyden を活用する</strong>: Quarkus は統合テストスイートを再利用して、高度にコンパクトで最適化された Project Leyden AOT キャッシュファイルを生成し、Scale-to-Zero のサーバーレスを可能にします。</p>
+</li>
+<li>
+<p><strong>内部トラフィックには gRPC</strong>: HTTP/2 マルチプレキシングとより小さなバイナリ Protobuf ペイロードにより、実際のクラスターネットワーク上で gRPC は REST を 2 倍から 4 倍上回ります。</p>
+</li>
+<li>
+<p><strong>水平方向の WebSocket</strong>: WebSocket を単一のホストに単純に固定しないでください。Apache Kafka を背後に配置することで、水平方向にスケールさせます。</p>
+</li>
+<li>
+<p><strong>JNI とサイドカーを捨てる</strong>: Project Panama を使用してネイティブ C++ ONNX ランタイムを Java プロセス内に直接リンクし、Python のオーバーヘッドなしで高速なローカル AI 推論を実現します。</p>
+</li>
+</ol>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_conclusion">まとめ</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Rob Sedor 氏のプレゼンテーションは、コンテナー化された環境で Java を実行するというブラックボックスを解明するものです。モダンな JVM 構成、スマートな GC 調整、そして Project Leyden や Project Panama のような最先端の OpenJDK API を組み合わせることで、開発者は OpenShift や Kubernetes 上で高度に最適化され、コスト効率が高く、低レイテンシーなマイクロサービスを実行できます。Rob 氏が強調するように、推測するのではなく、クラスターで測定し、パイロットを実行して、現実世界のメトリクスに基づいてアーキテクチャーの決定を導いてください。</p>
+</div>
+<div class="sect5">
+<h6 id="_watch_the_full_episode_on_the_quarkus_youtube_channel_you_can_find_robs_demo_code_and_presentation_slides_on_the_pattern_catalyst_github_repository">エピソードの全編は &lt;a href="https://www.youtube.com/quarkusio"&gt;Quarkus YouTube チャンネル&lt;/a&gt;で視聴できます。Rob 氏のデモコードとプレゼンテーションスライドは、 &lt;a href="https://github.com/patterncatalyst/quarkus-optimization"&gt;Pattern Catalyst GitHub リポジトリ&lt;/a&gt;で確認できます。</h6>
+
+</div>
+</div>
+</div>                    </div>
+                    <div class="width-12-12">
+                        <p class="insights-episode-footer"><a href="/insights">See all Quarkus Insights episodes &rsaquo;</a></p>
+                    </div>
+                    <div class="width-12-12"><div class="share-page">
+  <a class="share-linkedin" href="https://www.linkedin.com/shareArticle?mini=true&url=https://quarkus.io/blog/quarkus-insights-257-optimizing-java-workloads-on-openshift-kubernetes/&title=Quarkus%20Insights%20%23257%3A%20Optimizing%20Java%20Workloads%20on%20OpenShift%20%26%20Kubernetes" rel="nofollow" target="_blank" title="Share on LinkedIn">
+    <i class="fa-brands fa-linkedin fa-xl"></i>
+  </a>
+  <a class="share-x" href="https://x.com/intent/tweet?text=Quarkus%20Insights%20%23257%3A%20Optimizing%20Java%20Workloads%20on%20OpenShift%20%26%20Kubernetes&url=https://quarkus.io/blog/quarkus-insights-257-optimizing-java-workloads-on-openshift-kubernetes/&via=quarkusio&related=quarkusio" rel="nofollow" target="_blank" title="Share on X">
+    <i class="fa-brands fa-square-x-twitter fa-xl"></i>
+  </a>
+  <a class="share-facebook" href="https://facebook.com/sharer.php?u=https://quarkus.io/blog/quarkus-insights-257-optimizing-java-workloads-on-openshift-kubernetes/" rel="nofollow" target="_blank" title="Share on Facebook">
+    <i class="fa-brands fa-square-facebook fa-xl"></i>
+  </a>
+  <a class="share-reddit" href="http://www.reddit.com/submit?url=https://quarkus.io/blog/quarkus-insights-257-optimizing-java-workloads-on-openshift-kubernetes/" onclick="window.open(this.href, 'pop-up', 'left=20,top=20,width=900,height=500,toolbar=1,resizable=0'); return false;" title="Share on Reddit" >
+    <i class="fa-brands fa-square-reddit fa-xl"></i>
+  </a>
+  <a class="share-email" href="mailto:?subject=Quarkus%20Insights%20%23257%3A%20Optimizing%20Java%20Workloads%20on%20OpenShift%20%26%20Kubernetes&amp;body=Quarkus%20Insights%20%23257%3A%20Optimizing%20Java%20Workloads%20on%20OpenShift%20%26%20Kubernetes%20https://quarkus.io/blog/quarkus-insights-257-optimizing-java-workloads-on-openshift-kubernetes/" title="Share via Email" >
+    <i class="fa-solid fa-envelope fa-xl"></i>
+  </a>
+</div>
+</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="post-page grid-wrapper">
+    <div class="width-8-12 width-12-12-m doc-content">
+        <script src="https://giscus.app/client.js"
+                data-repo="quarkusio/quarkus"
+                data-repo-id="MDEwOlJlcG9zaXRvcnkxMzk5MTQ5MzI="
+                data-category="Quarkus Blog/Website"
+                data-category-id="DIC_kwDOCFbutM4CAFFV"
+                data-mapping="og:title"
+                data-reactions-enabled="1"
+                data-emit-metadata="0"
+                data-theme="preferred_color_scheme"
+                data-lang="en"
+                crossorigin="anonymous"
+                async>
+        </script>
+    </div>
+</div>
+
+
+
+
+
+
+
+
+
+</div>
+
+<div class="content project-footer">
+  <div class="footer-section">
+    <div class="logo-wrapper">
+      <a href="/"><img loading="lazy" src="/assets/images/quarkus_logo_horizontal_rgb_reverse.svg" class="project-logo" title="Quarkus" alt="Quarkus"></a>
+    </div>
+  </div>
+  <div class="grid-wrapper">
+    <p class="grid__item width-3-12">Quarkus is open. All dependencies of this project are available under the <a href='https://www.apache.org/licenses/LICENSE-2.0' target='_blank'>Apache Software License 2.0</a> or compatible license. <i class='fab fa-creative-commons'></i><i class='fab fa-creative-commons-by'></i> <a href='https://creativecommons.org/licenses/by/3.0/' target='_blank'>CC by 3.0</a><br /><br />This website was built with <a href='https://iamroq.dev/' target='_blank'>Roq</a> on Quarkus, is hosted on <a href='https://pages.github.com/' target='_blank'>GitHub Pages</a> and is completely open source. If you want to make it better, <a href='https://github.com/quarkusio/quarkusio.github.io' target='_blank'>fork the website</a> and show us what you’ve got.</p>
+
+      <div class="width-1-12 project-links">
+        <span>ナビゲーション</span>
+        <ul class="footer-links">
+            <li><a href="/" target="_blank">ホーム</a></li>
+            <li><a href="/about" target="_blank">Quarkusについて</a></li>
+            <li><a href="/blog" target="_blank">ブログ</a></li>
+            <li><a href="/insights" target="_blank">ポッドキャスト</a></li>
+            <li><a href="/events" target="_blank">イベント</a></li>
+            <li><a href="/newsletter" target="_blank">ニュースレター</a></li>
+            <li><a href="/userstories" target="_blank">ユーザーストーリー</a></li>
+            <li><a href="https://github.com/orgs/quarkusio/projects/13/views/1" target="_blank">ロードマップ</a></li>
+            <li><a href="/releases" target="_blank">Releases</a></li>
+            <li><a href="/security" target="_blank">セキュリティ&nbsp;ポリシー</a></li>
+            <li><a href="/usage" target="_blank">使用方法</a></li>
+            <li><a href="/brand" target="_blank">ブランド</a></li>
+            <li><a href="/desktopwallpapers" target="_blank">壁紙</a></li>
+            <li><a href="https://www.redhat.com/en/about/privacy-policy" target="_blank">プライバシーポリシー</a></li>
+            <li><a href="/sitemap" target="_blank">Sitemap</a></li>
+        </ul>
+      </div>
+      <div class="width-1-12 project-links">
+        <span>フォローする</span>
+        <ul class="footer-links">
+            <li><a href="https://x.com/quarkusio" target="_blank">X</a></li>
+            <li><a href="https://bsky.app/profile/quarkus.io" target="_blank">Bluesky</a></li>
+            <li><a rel="me" href="https://fosstodon.org/@quarkusio" target="_blank">Mastodon</a></li>
+            <li><a href="https://www.threads.com/@quarkusio" target="_blank">Threads</a></li>
+            <li><a href="https://www.facebook.com/quarkusio" target="_blank">Facebook</a></li>
+            <li><a href="https://www.linkedin.com/company/quarkusio/" target="_blank">Linkedin</a></li>
+            <li><a href="https://www.youtube.com/channel/UCaW8QG_QoIk_FnjLgr5eOqg" target="_blank">Youtube</a></li>
+            <li><a href="https://www.tiktok.com/@quarkusio" target="_blank">TikTok</a></li>
+            <li><a href="https://www.instagram.com/quarkusio" target="_blank">Instagram</a></li>
+            <li><a href="https://github.com/quarkusio" target="_blank">GitHub</a></li>
+        </ul>
+      </div>
+      <div class="width-2-12 project-links">
+        <span>ヘルプ</span>
+        <ul class="footer-links">
+            <li><a href="/support" target="_blank">サポート</a></li>
+            <li><a href="/guides" target="_blank">ガイド</a></li>
+            <li><a href="/faq" target="_blank">FAQ</a></li>
+            <li><a href="/get-started" target="_blank">入門</a></li>
+            <li><a href="https://stackoverflow.com/questions/tagged/quarkus" target="_blank">Stack Overflow</a></li>
+            <li><a href="https://github.com/quarkusio/quarkus/discussions" target="_blank">ディスカッション</a></li>
+            <li><a href="https://groups.google.com/forum/#!forum/quarkus-dev" target="_blank">開発メーリングリスト</a></li>
+            <li><a href="https://stats.uptimerobot.com/ze1PfweT2p" target="_blank">Quarkus サービスステータス</a></li>
+        </ul>
+      </div>
+      <div class="width-1-12 project-links">
+        <span>言語</span>
+        <ul class="footer-links">
+            <li><a href=" https://quarkus.io/ " target="_blank">English</a></li>
+            <li><a href="https://pt.quarkus.io/" target="_blank">ポルトガル語 &nbsp;(ブラジル)</a></li>
+            <li><a href=" https://es.quarkus.io/ " target="_blank">Español</a></li>
+            <li><a href="https://cn.quarkus.io/" target="_blank">简体中文</a></li>
+            <li><a href=" https://ja.quarkus.io/ " target="_blank">日本語</a></li>
+        </ul>
+      </div>
+
+      <div class="width-4-12 more-links">
+        <span>Quarkusはコミュニティプロジェクトで構成されています</span>
+        <ul class="footer-links">
+            <li><a href="https://vertx.io/" target="_blank">Eclipse Vert.x</a></li>
+            <li><a href="https://smallrye.io" target="_blank">SmallRye</a></li>
+            <li><a href="https://hibernate.org" target="_blank">Hibernate ORM</a></li>
+            <li><a href="https://netty.io" target="_blank">Netty</a></li>
+            <li><a href="https://resteasy.github.io" target="_blank">RESTEasy</a></li>
+            <li><a href="https://camel.apache.org" target="_blank">Apache Camel</a></li>
+            <li><a href="https://microprofile.io" target="_blank">Eclipse MicroProfile</a></li>
+            <li><a href="https://code.quarkus.io/" target="_blank">その他多数...</a></li>
+        </ul>
+      </div>
+  </div>
+</div>
+<div class="content cf-footer">
+  <div class="flexcontainer">
+    <div class="cf-logo">
+      <a class="cf-logo" href="https://www.commonhaus.org/" target="_blank"><img loading="lazy" src="https://raw.githubusercontent.com/commonhaus/artwork/main/foundation/brand/svg/CF_logo_horizontal_single_reverse.svg" alt="Commonhaus Foundation logo"/></a>
+    </div>
+    <div class="license">
+      Copyright © <a href="/">Quarkus</a>. All rights reserved. For details on our trademarks, please visit our <a href="https://www.commonhaus.org/policies/trademark-policy/">Trademark Policy</a> and <a href="https://www.commonhaus.org/trademarks/">Trademark List</a>. Trademarks of third parties are owned by their respective holders and their mention here does not suggest any endorsement or association.
+    </div>
+  </div>
+</div>
+
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/2.1.4/jquery.min.js" integrity="sha384-8gBf6Y4YYq7Jx97PIqmTwLPin4hxIzQw5aDmUg/DDhul9fFpbbLcLh3nTIIDJKhx" crossorigin="anonymous"></script>
+<script type="text/javascript" src="/assets/javascript/mobile-nav.js"></script>
+<script type="text/javascript" src="/assets/javascript/scroll-down.js"></script>
+<script src="/guides/javascript/config.js" type="text/javascript"></script>
+<script src="/assets/javascript/guides-version-dropdown.js" type="text/javascript"></script>
+<script src="/assets/javascript/guide-nav-drawer.js" type="text/javascript"></script>
+<script src="/assets/javascript/guide-toc-scroll.js" type="text/javascript"></script>
+<script src="/assets/javascript/back-to-top.js" type="text/javascript"></script>
+<script src="/assets/javascript/clipboard.min.js" type="text/javascript"></script>
+<script src="/assets/javascript/copy.js" type="text/javascript"></script>
+<script src="/assets/javascript/asciidoc-tabs.js" type="text/javascript"></script>
+<script src="/assets/javascript/future-date.js" type="text/javascript"></script>
+<script src="/assets/javascript/randomize.js" type="text/javascript"></script>
+<script src="/assets/javascript/time.js" type="text/javascript"></script>
+</body>
+
+</html>

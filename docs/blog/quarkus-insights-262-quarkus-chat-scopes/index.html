@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+
+
+
+    <title>Quarkus Insights #262: What is Quarkus Chat Scopes? - Quarkus</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="
+  connect-src 'self' https://analytics.ossupstream.org/ https://search.quarkus.io https://ajax.googleapis.com;
+  script-src 'self' 'unsafe-inline' 'unsafe-eval'
+      
+      https://app.requestly.io/
+      jsonip.com
+      https://ajax.googleapis.com
+      https://use.fontawesome.com
+      http://www.youtube.com
+      https://giscus.app
+      https://analytics.ossupstream.org/
+      https://app.mailjet.com;
+
+  style-src 'self' https://fonts.googleapis.com https://use.fontawesome.com;
+  img-src 'self' * data:;
+  media-src 'self';
+  frame-src https://www.youtube.com https://player.restream.io https://app.mailjet.com http://xy0p2.mjt.lu https://mj.quarkus.io https://giscus.app;
+  base-uri 'none';
+  object-src 'none';
+  form-action 'none';
+  font-src 'self' https://use.fontawesome.com https://fonts.gstatic.com;" />
+    <script src="/assets/javascript/highlight.pack.js" type="text/javascript"></script>
+    <meta name="description" content="Building a chat UI backed by an LLM sounds straightforward until you try to hold a real multi-turn conversation on a server that only knows about request scope and application scope. Bill Burke presents the solution he built: Quarkus Chat Scopes, a new CDI conversational scope and client-server remoting framework.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@QuarkusIO">
+    <meta name="twitter:creator" content="@QuarkusIO">
+    <meta property="og:url" content="https://quarkus.io/blog/quarkus-insights-262-quarkus-chat-scopes/" />
+    <meta property="og:title" content="Quarkus Insights #262: What is Quarkus Chat Scopes?" />
+    <meta property="og:description" content="Building a chat UI backed by an LLM sounds straightforward until you try to hold a real multi-turn conversation on a server that only knows about request scope and application scope. Bill Burke presents the solution he built: Quarkus Chat Scopes, a new CDI conversational scope and client-server remoting framework." />
+    <meta property="og:image" content="https://quarkus.io/assets/images/quarkus_card.png" />
+    <link rel="canonical" href="https://quarkus.io/blog/quarkus-insights-262-quarkus-chat-scopes/">
+    <link rel="shortcut icon" type="image/png" href="/favicon.ico" >
+    <link rel="stylesheet" href="/guides/stylesheet/config.css" />
+    <script type="module" src="/static/bundle/app-UNQQD6ED.js"></script>
+      <link rel="stylesheet" href="/static/bundle/app-ZVWIIDQN.css" />
+    <link rel="stylesheet" href="https://use.fontawesome.com/releases/v6.5.2/css/all.css" crossorigin="anonymous">
+    <link rel="alternate" type="application/rss+xml"  href="/feed.xml" title="Quarkus - Supersonic Subatomic Java">
+
+  <!-- SEO ALTERNATES -->
+  <link rel="alternate" type="text/markdown" href="https://quarkus.io/blog/quarkus-insights-262-quarkus-chat-scopes/index.md" />
+    <script src="/assets/javascript/hl.js" type="text/javascript"></script>
+    <link rel="alternate" hreflang="x-default" href="https://quarkus.io/" />
+    <script src="/assets/javascript/tracking.js"></script>
+    <script src="/assets/javascript/colormode.js" type="text/javascript"></script>
+
+</head>
+
+<body class="post">
+
+<div class="nav-wrapper">
+  <div class="grid-wrapper">
+    <div class="width-12-12">
+      <input type="checkbox" id="checkbox" />
+      <nav id="main-nav" class="main-nav">
+        <div class="logo-wrapper">
+           <a href="/"><img src="/assets/images/quarkus_logo_horizontal_rgb_600px_reverse.webp" class="project-logo" title="Quarkus" alt="Quarkus"></a>
+        </div>
+    <label class="nav-toggle" for="checkbox">
+      <i class="fa fa-bars"></i>
+    </label>
+    <ul id="menu" class="menu">
+      <li class="dropdown">
+        <span>Why<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/about" class="">WHAT IS QUARKUS?</a></li>
+          <li><a href="/developer-joy" class="">DEVELOPER JOY</a></li>
+          <li><a href="/performance" class="">PERFORMANCE</a></li>
+          <li><a href="/kubernetes-native" class="">KUBERNETES NATIVE</a></li>
+          <li><a href="/standards" class="">STANDARDS</a></li>
+          <li><a href="/versatility" class="">VERSATILITY</a></li>
+          <li><a href="/container-first" class="">CONTAINER FIRST</a></li>
+          <li class="tertiarydropdown">
+            <span>USING SPRING?<i class="fas fa-chevron-down"></i></span>
+            <ul class="tertiarymenu">
+              <li><a href="/spring" class="">SPRING OVERVIEW</a></li>
+              <li><a href="/spring/migrate/" class="">MIGRATE TO QUARKUS</a></li>
+            </ul>
+          </li>
+          <li class="tertiarydropdown">
+            <span>AI<i class="fas fa-chevron-down"></i></span>
+            <ul class="tertiarymenu">
+              <li><a href="/ai" class="">AI OVERVIEW</a></li>
+              <li><a href="/java-for-ai" class="">JAVA FOR AI</a></li>
+              <li><a href="/quarkus-for-ai" class="">WHY QUARKUS FOR AI</a></li>
+              <li><a href="/ai-blueprints" class="">AI BLUEPRINTS</a></li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+      <li class="dropdown">
+        <span>Learn<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/get-started" class="">GET STARTED</a></li>
+          <li><a href="/guides" class="">DOCUMENTATION</a></li>
+          <li><a href="/releases/" class="">RELEASES</a></li>
+          <!-- Note that quarkus.io is hardcoded here, because the almanac is served from quarkusio/almanac, not by this site (nor by its pt, es, cn and ja sites) -->
+          <li><a href="https://quarkus.io/almanac/" class="">RELEASE ALMANAC</a></li>
+          <li><a href="/userstories/" class="">USER STORIES</a></li>  
+          <li><a href="/qtips" class="">"Q" TIP VIDEOS</a></li>          
+          <li><a href="/books" class="">BOOKS</a></li>
+          <li><a href="/workshops" class="">WORKSHOPS</a></li>
+          </ul>
+      </li>
+      <li class="dropdown">
+        <span>Extensions<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <!-- Note that quarkus.io is hardcoded here, because it is the only url which supports extensions -->
+          <li><a href="https://quarkus.io/extensions/" class="">BROWSE EXTENSIONS</a></li>
+          <li><a href="/faq/#what-is-a-quarkus-extension" class="">USE EXTENSIONS</a></li>
+          <li><a href="/guides/writing-extensions" class="">CREATE EXTENSIONS</a></li>
+          <li><a href="https://hub.quarkiverse.io" class="">SHARE EXTENSIONS</a></li>
+        </ul>
+      </li>
+      <li class="dropdown">
+        <span>Community<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/support/" class="">SUPPORT</a></li>
+          <li><a href="/blog" class="active">BLOG</a></li>
+          <li><a href="/discussion" class="">DISCUSSION</a></li>
+          <li><a href="/working-groups" class="">WORKING GROUPS</a></li>
+          <li><a href="/insights" class="">PODCAST</a></li>
+          <li><a href="/events" class="">EVENTS</a></li>
+          <li><a href="/newsletter" class="">NEWSLETTER</a></li>
+          <li><a href="https://github.com/orgs/quarkusio/projects/13/views/1" class="">ROADMAP</a></li>
+          <li><a href="/benefactors" class="">BENEFACTORS</a></li>
+          </ul>
+      </li>
+      <li>
+        <a href="https://code.quarkus.io" class="button-cta secondary white">START CODING</a>
+      </li>
+      <li class="dropdown">
+        <span><i class="fas fa-globe langicon"></i><i class="fas fa-chevron-down"></i></span>
+        <ul class="submenu">
+          <li><a href="https://quarkus.io/blog/quarkus-insights-262-quarkus-chat-scopes/" >OFFICIAL (ENGLISH)</a></li>
+          <li><a href="https://pt.quarkus.io/blog/quarkus-insights-262-quarkus-chat-scopes/">PORTUGUÊS (BR)</a></li>
+          <li><a href="https://es.quarkus.io/blog/quarkus-insights-262-quarkus-chat-scopes/">ESPAÑOL</a></li>
+          <li><a href="https://cn.quarkus.io/blog/quarkus-insights-262-quarkus-chat-scopes/">简体中文</a></li>
+          <li><a href="https://ja.quarkus.io/blog/quarkus-insights-262-quarkus-chat-scopes/">日本語</a></li>
+          </ul>
+      </li>
+      <li>
+        <button type="button" class="modeswitcher" id='theme-toggle'><i class="fas fa-sun" aria-hidden="true"></i><i class="fas fa-moon" aria-hidden="true"></i><i class="fas fa-cog" aria-hidden="true"></i></button>
+      </li>
+    </ul>
+      </nav>
+    </div>
+  </div>
+</div>
+<div class="content">
+<div class="full-width-breadcrumb-bg align-self">
+    <div class="width-12-12">
+        <p class="returnlink"><a href="/blog">Blog</a> <i class="fas fa-chevron-right"></i> Quarkus Insights #262: What is Quarkus Chat Scopes?</p>
+    </div>
+</div>
+
+<div class="post-page grid-wrapper">
+    <div class="width-8-12 width-12-12-m doc-content">
+        <div class="grid-wrapper">
+            <div class="width-12-12">
+                <div class="post-date">
+                    October 05, 2026
+                    <span class="tags"><a href="/blog/tag/quarkus-insights">#quarkus-insights</a></span>
+                </div>
+                <h1 class="post-title">Quarkus Insights #262: What is Quarkus Chat Scopes?</h1>
+                <div class="grid-wrapper">
+                    <div class="width-12-12 byline-wrapper">
+                        <div class="byline">
+                            
+                            <img class="headshot" src="https://www.gravatar.com/avatar/79a19dd43fbe2d3767ec71aba84d5ed0" alt="James Cobb avatar">
+                            <a href="/author/jcobb">James Cobb</a>
+                        </div>
+                    </div>
+                    <div class="width-12-12">
+                        <p class="insights-episode">
+                            <i class="fas fa-video"></i>
+                            Summary of Quarkus Insights <a href="https://www.youtube.com/watch?v=-aIIXB2auks" target="_blank" rel="noopener">episode #262</a>
+                        </p>
+                    </div>
+                    <div class="width-12-12">
+<div class="paragraph">
+<p>この要約は AI を使用して生成され、人間によってレビューされました。詳細は <a href="https://www.youtube.com/watch?v=-aIIXB2auks">ビデオを視聴</a> してください。</p>
+</div>
+<div class="sect1">
+<h2 id="_quarkus_insights_262_what_is_quarkus_chat_scopes">Quarkus Insights #262: Quarkus Chat Scopes とは?</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>LLM をバックエンドにしたチャット UI の構築は、リクエストスコープとアプリケーションスコープしか認識しないサーバー上で、実際のマルチターンの会話を維持しようとするまでは、単純なことのように思えます。エピソード 262 では、長年 Red Hat/IBM のアーキテクトを務め、EJB 仕様のベテランであり、 <a href="https://www.oreilly.com/">O&#8217;Reilly</a> の <a href="https://www.oreilly.com/library/view/restful-java-with/9781449361433/">RESTful Java</a> に関する著書の著者、そして Quarkus Lambda や Azure Functions 統合のコントリビューターでもある Bill Burke 氏が、ホストの Eric Deandrea 氏と Holly Cummins 氏と共に、自身が構築したソリューションを紹介します。それは、 <a href="https://github.com/quarkiverse/quarkus-langchain4j">Quarkus LangChain4j</a> 内に含まれる、新しい CDI 会話スコープおよびクライアント・サーバー・リモーティング・フレームワークである Quarkus Chat Scopes です。</p>
+</div>
+<iframe width="560" height="315" src="https://www.youtube.com/embed/-aIIXB2auks" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_quarkus_news">Quarkus ニュース</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Holly 氏は、注目すべきリリースの週から話を始めました。待望の Quarkus 4 beta が、試してみたい人向けに公開されました。3.x ストリームの最後の LTS である Quarkus 3.40 もリリースされ、最新の長期サポートベースラインへの移行を検討しているチーム向けに準備が整っています。対面でのフィードバックを希望する方向けに、Quarkus チームの数名が <a href="https://devoxx.be/">Devoxx Belgium</a> に参加します。また、ヨーロッパに行けない方のために、翌週にはコロラド州デンバーで開催される <a href="https://www.dev2next.com/">dev2next</a> に Eric 氏が参加する予定です。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_the_problem_chat_applications_need_more_than_request_scope">課題: チャットアプリケーションにはリクエストスコープ以上のものが必要</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Bill 氏の考え方は、直接的な経験に基づいています。1年半前、彼は Quarkus LangChain4j を使ってチャットアプリケーションを書き始め、すぐに3つのギャップに直面しました。</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>会話スコープの状態がない。</strong> LLM の会話はサーバー上で管理されますが、チャットメモリ以外にも、アプリケーションは複数のユーザーメッセージにわたって中間的なビジネス状態を保存し、参照する必要があります。組み込みの <code>@RequestScoped</code> と <code>@ApplicationScoped</code> という CDI スコープは、形が合いません。リクエストスコープはレスポンスが返されるとすべてを破棄し、アプリケーションスコープはグローバルだからです。</p>
+</li>
+<li>
+<p><strong>構造化されたメモリ ID 管理がない。</strong> 第一級の会話スコープがないため、開発者はチャット履歴を個別に保つために、AI サービス全体で <code>@MemoryId</code> アノテーションが付与されたパラメーターを手動で渡す必要がありました。</p>
+</li>
+<li>
+<p><strong>リモートクライアントフレームワークがない。</strong> チャット UI (Web、モバイル、ターミナル) が Quarkus AI サービスと通信するための専用 API がありませんでした。クライアントは独自の WebSocket 処理を構築し、プロトコルを一から考える必要がありました。</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Chat Scopes はこれら3つのすべてに対処します。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_the_new_cdi_scope_chatscoped">新しい CDI スコープ: &lt;code&gt;@ChatScoped&lt;/code&gt;</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Chat Scopes の前半部分は、新しい <a href="https://jakarta.ee/specifications/cdi/">CDI</a> 会話スコープである <code>@ChatScoped</code> です。これは、その有効期間においてリクエストスコープとセッションスコープの中間に位置します。これは手動で開始および停止され、その有効期間はユーザーとの会話に正確にマッピングされます。</p>
+</div>
+<div class="paragraph">
+<p>会話の開始は、<code>ChatScope.begin()</code> という単一の呼び出しで行われます。会話は現在のスレッドに関連付けられます。ID によって非アクティブ化および再アクティブ化が可能で (再接続やフェイルオーバーをサポート)、<code>ChatScope.end()</code> で会話を破棄し、関連するすべての状態をクリーンアップします。スコープは単一のリクエストではなく、長時間実行される会話に関連付けられているため、チャットメモリのライフサイクルもこれに関連付けられます。会話が終了すると、メモリは破棄されます。開発者はもはや手動でメモリ ID を管理する必要はありません。フレームワークが、会話 ID、AI サービスインターフェース名、およびメソッド名からデフォルトの ID を生成します。</p>
+</div>
+<div class="paragraph">
+<p>ツールクラス (LLM から呼び出される <code>@Tool</code> アノテーション付きメソッドを含む Bean) 自体を <code>@ChatScoped</code> にすることができます。これは、ツールインスタンスが可変フィールドを保持し、LLM が複数のターンにわたってそれらを呼び出す際の状態を蓄積できることを意味します。デモの旅行代理店の例では、<code>FlightBookerToolbox</code> Bean が出発空港、到着空港、旅行日程を通常のフィールドに保存し、同じ会話内の連続する LLM ツール呼び出しによって徐々に埋められていきます。手動での状態の受け渡しは必要ありません。</p>
+</div>
+<div class="sect2">
+<h3 id="_nested_conversations">ネストされた会話</h3>
+<div class="paragraph">
+<p>Chat Scopes は、<code>ChatScope.push()</code> と <code>ChatScope.pop()</code> による会話スタックをサポートしています。サーバーが、ユーザーのインタラクションのコンテキストが切り替わったと判断した場合 (例えば、トップレベルの休暇プランナーからホテルの予約サブワークフローへ)、新しい会話をスタックにプッシュし、独自のスコープを持つ Bean とチャットメモリでサブワークフローを処理し、完了後に親の会話にポップして戻ることができます。親の会話の Bean とメモリは、きれいに復元されます。</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_passivation">パッシベーション</h3>
+<div class="paragraph">
+<p>Bill 氏は、パッシベーション (退避) のサポートが進行中であると述べました。会話が非アクティブ化されると、すべての <code>@ChatScoped</code> CDI Bean は JSON にシリアル化され、バッキングストア (ファイル、 <a href="https://infinispan.org/">Infinispan</a>、またはその他のバックエンド) に保存されます。クライアントが再接続して会話を再アクティブ化すると、Bean は透過的にデシリアル化され、復元されます。これにより、サーバーのクラッシュとクライアントの切断の両方のシナリオをカバーできます。</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_the_chat_invocation_framework_chatroute">チャット呼び出しフレームワーク: &lt;code&gt;@ChatRoute&lt;/code&gt;</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Chat Scopes の後半部分は、リモートチャット UI 用の WebSocket ベースのメッセージプロトコルとフレームワークです。AI サービスメソッドに <code>@ChatRoute</code> アノテーションを付け、名前を指定するだけで、リモートから呼び出し可能になります。フレームワークは以下を処理します。</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>サーバー主導の会話ルーティング。</strong> サーバーは、クライアントが現在通信しているチャットルートをいつでも切り替えることができます。クライアントはユーザーメッセージを送信し、イベントを処理します。クライアント自体が会話コンテキストを追跡する必要はありません。</p>
+</li>
+<li>
+<p><strong>非同期の thinking メッセージ。</strong> ツールメソッド内から <code>ChatRouteContext</code> オブジェクトをインジェクションすることで、長時間実行される操作の進行中に、サーバーからクライアントに中間の "thinking" イベントをプッシュし戻すことができ、UX の応答性を維持できます。</p>
+</li>
+<li>
+<p><strong>豊富なイベントタイプ。</strong> サーバーは、JSON にマーシャリングされる構造化された POJO を送信できます。クライアントのイベントハンドラーは、ターミナル、ブラウザー、モバイルアプリのいずれであっても、それらを適切にレンダリングします。</p>
+</li>
+<li>
+<p><strong>セキュリティー。</strong> <code>@RolesAllowed</code> やその他の標準的な Quarkus セキュリティーアノテーションが、チャットルートメソッドに直接適用されます。</p>
+</li>
+</ul>
+</div>
+<div class="sect2">
+<h3 id="_client_api_java_and_javascript">クライアント API: Java および JavaScript</h3>
+<div class="paragraph">
+<p>Chat Scopes クライアント API は WebSocket 接続をラップしており、Java と JavaScript でほぼ同じように感じられるように意図的に設計されています。JavaScript クライアントは HTTP URL 経由で提供されるため、Web アプリは標準の <code>&lt;script&gt;</code> タグでインクルードできます。ターミナルコンソールアプリケーションとしてデモされた Java クライアントは、JavaScript API をミラーリングしたプロミスベースの非同期モデルを使用します。</p>
+</div>
+<div class="paragraph">
+<p>クライアントのセットアップは、<code>client.builder()</code> を呼び出し、イベントハンドラー (プレーンな文字列レスポンス用のデフォルトハンドラーを含む) を登録し、初期チャットルートを指定して <code>builder.connect()</code> を呼び出す、という3つのステップで行われます。WebSocket のライフサイクルと多重化はすべてフレームワークによって処理されます。アプリケーションはユーザーメッセージを送信し、イベントに応答するだけです。</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_demo_a_terminal_travel_agent">デモ: ターミナルの旅行代理店</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Bill 氏のデモでは、3つの AI サービスによる旅行代理店で全体像が示されました。</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><strong>旅行代理店 (Travel agent):</strong> トップレベルの <code>@ChatRoute</code> であり、デフォルトのエンドポイントとしてアノテーションが付与されています。入ってくる各ユーザーメッセージを検査し、適切なサブワークフローツールにルーティングします。</p>
+</li>
+<li>
+<p><strong>フライト予約 AI サービス:</strong> 出発地、目的地、往路日、復路日を収集するための会話を処理し、フライトを予約します。</p>
+</li>
+<li>
+<p><strong>ホテル予約 AI サービス:</strong> ホテル名、チェックイン日、チェックアウト日、部屋タイプを収集するための会話を処理し、ホテルを予約します。</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>デモでは、ANSI カラー出力を使用するターミナルクライアントでの一連の流れが示されました。ボストンからロンドン (ガトウィック) へのフライトを依頼すると、LLM がツール呼び出しを介して必要なフィールドを一つずつ収集し、フライトを予約し、その後、リッツカールトンでのホテル予約の会話 (<code>ChatScope.push()</code>) に切り替わり、ホテルの詳細を収集して部屋を予約し、<code>ChatScope.pop()</code> を呼び出してトップレベルのプランナーに戻ります。その間ずっと、各ツールの実行に合わせてリアルタイムの "thinking" メッセージがターミナルに送信されていました。</p>
+</div>
+<div class="paragraph">
+<p>ターミナルクライアントの例と JavaScript クライアント API を使用した Web アプリケーションの両方が、 <a href="https://github.com/quarkiverse/quarkus-langchain4j/tree/main/samples">quarkus-langchain4j リポジトリーの samples ディレクトリー</a> にあります。</p>
+</div>
+<div class="paragraph">
+<p>Eric 氏はまた、Chat Scopes の上で、ヒューマンインザループ (人間による介入) のインタラクションと状態の保存を備えた完全なエージェントワークフローである、 <a href="https://github.com/edeandrea/non-deterministic-no-problem">より複雑なエージェントの例</a> を構築していることについても言及しました。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_key_takeaways">重要なポイント</h2>
+<div class="sectionbody">
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><strong><code>@ChatScoped</code> は新しい第一級の CDI Bean スコープである。</strong> リクエストスコープよりも長く、セッションスコープと比較して短命かつ手動で管理され、特にマルチターンの LLM 会話用に設計されています。</p>
+</li>
+<li>
+<p><strong>チャットメモリのライフサイクルは会話に関連付けられている。</strong> 手動の <code>@MemoryId</code> アノテーションはもう必要ありません。フレームワークがスコープ付きのメモリ ID を自動的に生成します。</p>
+</li>
+<li>
+<p><strong>ツール Bean は状態を保持できる。</strong> <code>@ChatScoped</code> ツールクラスは、LLM がターンをまたいで呼び出す際にフィールド値を蓄積するため、メソッドパラメーターを介して状態を受け渡す必要がなくなります。</p>
+</li>
+<li>
+<p><strong>push/pop によるネストされた会話。</strong> <code>ChatScope.push()</code> は独自のスコープを持つサブ会話を開始します。<code>ChatScope.pop()</code> はそれを終了して親を復元し、AI サービスワークフロー全体でメニュー形式のナビゲーションを可能にします。</p>
+</li>
+<li>
+<p><strong>パッシベーションが登場予定。</strong> 会話 Bean はあらゆるバッキングストアにシリアル化可能になり、サーバーの再起動やクライアントの再接続を透過的にサポートします。</p>
+</li>
+<li>
+<p><strong><code>@ChatRoute</code> はあらゆる AI サービスメソッドを WebSocket エンドポイントに変える。</strong> 一つのアノテーションで、構造化されたプロトコルを使用してリモートから呼び出し可能になります。</p>
+</li>
+<li>
+<p><strong>サーバーが会話を主導する。</strong> サーバーはアクティブなチャットルートをいつでも切り替えることができます。クライアントはメッセージの送信とイベントの処理のみを行い、クライアントロジックを薄く保ちます。</p>
+</li>
+<li>
+<p><strong>非同期の thinking メッセージ。</strong> ツールメソッドに <code>ChatRouteContext</code> をインジェクションして、長時間実行される操作中に中間的なステータスイベントをクライアントにプッシュできます。</p>
+</li>
+<li>
+<p><strong>Java と JavaScript クライアントは同じ API 形状を共有する。</strong> Java ターミナルアプリを書いている場合でも、Web フロントエンドを書いている場合でも、プロミスベースのモデルが同様に機能します。</p>
+</li>
+<li>
+<p><strong>すべてのサンプルは quarkus-langchain4j リポジトリにある。</strong> ターミナルと Web の例は <code>samples</code> ディレクトリーにあり、すぐに試すことができます。</p>
+</li>
+</ol>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_conclusion">まとめ</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Chat Scopes は、Quarkus LangChain4j を使用して実際のマルチターンでステートフルなチャットアプリケーションを構築しようとした瞬間に明らかになるギャップを埋めるものです。<code>@ChatScoped</code> Bean スコープは、リクエストスコープもアプリケーションスコープも提供できない、会話状態のための第一級のコンテナーをアプリケーションに提供します。<code>@ChatRoute</code> フレームワークは、AI サービスを構造化プロトコル、非同期イベント、および Java と JavaScript の両方の軽量クライアントライブラリーを備えた適切なリモートエンドポイントに変えます。これらを合わせることで、手動のワークアラウンドの集まり (メモリ ID の管理、カスタム WebSocket ハンドラー、場当たり的な状態の受け渡し) が、CDI の得意分野を活かせるクリーンなプログラミングモデルに置き換えられます。来週、チームはビルドの再現性 (毎回同じソースから同じバイナリーを取得するために必要なこと) を取り上げます。</p>
+</div>
+<div class="sect5">
+<h6 id="_watch_the_full_episode_on_the_quarkus_youtube_channel_explore_the_samples_at_github_comquarkiversequarkus_langchain4jtreemainsamples_and_read_the_documentation_at_docs_quarkiverse_io">全編は &lt;a href="https://www.youtube.com/quarkusio"&gt;Quarkus YouTube チャンネル&lt;/a&gt; で視聴できます。サンプルは &lt;a href="https://github.com/quarkiverse/quarkus-langchain4j/tree/main/samples"&gt;github.com/quarkiverse/quarkus-langchain4j/tree/main/samples&lt;/a&gt; で確認でき、ドキュメントは &lt;a href="https://docs.quarkiverse.io/quarkus-langchain4j/dev/chat-scopes.html"&gt;docs.quarkiverse.io&lt;/a&gt; で読むことができます。</h6>
+
+</div>
+</div>
+</div>                    </div>
+                    <div class="width-12-12">
+                        <p class="insights-episode-footer"><a href="/insights">See all Quarkus Insights episodes &rsaquo;</a></p>
+                    </div>
+                    <div class="width-12-12"><div class="share-page">
+  <a class="share-linkedin" href="https://www.linkedin.com/shareArticle?mini=true&url=https://quarkus.io/blog/quarkus-insights-262-quarkus-chat-scopes/&title=Quarkus%20Insights%20%23262%3A%20What%20is%20Quarkus%20Chat%20Scopes%3F" rel="nofollow" target="_blank" title="Share on LinkedIn">
+    <i class="fa-brands fa-linkedin fa-xl"></i>
+  </a>
+  <a class="share-x" href="https://x.com/intent/tweet?text=Quarkus%20Insights%20%23262%3A%20What%20is%20Quarkus%20Chat%20Scopes%3F&url=https://quarkus.io/blog/quarkus-insights-262-quarkus-chat-scopes/&via=quarkusio&related=quarkusio" rel="nofollow" target="_blank" title="Share on X">
+    <i class="fa-brands fa-square-x-twitter fa-xl"></i>
+  </a>
+  <a class="share-facebook" href="https://facebook.com/sharer.php?u=https://quarkus.io/blog/quarkus-insights-262-quarkus-chat-scopes/" rel="nofollow" target="_blank" title="Share on Facebook">
+    <i class="fa-brands fa-square-facebook fa-xl"></i>
+  </a>
+  <a class="share-reddit" href="http://www.reddit.com/submit?url=https://quarkus.io/blog/quarkus-insights-262-quarkus-chat-scopes/" onclick="window.open(this.href, 'pop-up', 'left=20,top=20,width=900,height=500,toolbar=1,resizable=0'); return false;" title="Share on Reddit" >
+    <i class="fa-brands fa-square-reddit fa-xl"></i>
+  </a>
+  <a class="share-email" href="mailto:?subject=Quarkus%20Insights%20%23262%3A%20What%20is%20Quarkus%20Chat%20Scopes%3F&amp;body=Quarkus%20Insights%20%23262%3A%20What%20is%20Quarkus%20Chat%20Scopes%3F%20https://quarkus.io/blog/quarkus-insights-262-quarkus-chat-scopes/" title="Share via Email" >
+    <i class="fa-solid fa-envelope fa-xl"></i>
+  </a>
+</div>
+</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="post-page grid-wrapper">
+    <div class="width-8-12 width-12-12-m doc-content">
+        <script src="https://giscus.app/client.js"
+                data-repo="quarkusio/quarkus"
+                data-repo-id="MDEwOlJlcG9zaXRvcnkxMzk5MTQ5MzI="
+                data-category="Quarkus Blog/Website"
+                data-category-id="DIC_kwDOCFbutM4CAFFV"
+                data-mapping="og:title"
+                data-reactions-enabled="1"
+                data-emit-metadata="0"
+                data-theme="preferred_color_scheme"
+                data-lang="en"
+                crossorigin="anonymous"
+                async>
+        </script>
+    </div>
+</div>
+
+
+
+
+
+
+
+
+
+</div>
+
+<div class="content project-footer">
+  <div class="footer-section">
+    <div class="logo-wrapper">
+      <a href="/"><img loading="lazy" src="/assets/images/quarkus_logo_horizontal_rgb_reverse.svg" class="project-logo" title="Quarkus" alt="Quarkus"></a>
+    </div>
+  </div>
+  <div class="grid-wrapper">
+    <p class="grid__item width-3-12">Quarkus is open. All dependencies of this project are available under the <a href='https://www.apache.org/licenses/LICENSE-2.0' target='_blank'>Apache Software License 2.0</a> or compatible license. <i class='fab fa-creative-commons'></i><i class='fab fa-creative-commons-by'></i> <a href='https://creativecommons.org/licenses/by/3.0/' target='_blank'>CC by 3.0</a><br /><br />This website was built with <a href='https://iamroq.dev/' target='_blank'>Roq</a> on Quarkus, is hosted on <a href='https://pages.github.com/' target='_blank'>GitHub Pages</a> and is completely open source. If you want to make it better, <a href='https://github.com/quarkusio/quarkusio.github.io' target='_blank'>fork the website</a> and show us what you’ve got.</p>
+
+      <div class="width-1-12 project-links">
+        <span>ナビゲーション</span>
+        <ul class="footer-links">
+            <li><a href="/" target="_blank">ホーム</a></li>
+            <li><a href="/about" target="_blank">Quarkusについて</a></li>
+            <li><a href="/blog" target="_blank">ブログ</a></li>
+            <li><a href="/insights" target="_blank">ポッドキャスト</a></li>
+            <li><a href="/events" target="_blank">イベント</a></li>
+            <li><a href="/newsletter" target="_blank">ニュースレター</a></li>
+            <li><a href="/userstories" target="_blank">ユーザーストーリー</a></li>
+            <li><a href="https://github.com/orgs/quarkusio/projects/13/views/1" target="_blank">ロードマップ</a></li>
+            <li><a href="/releases" target="_blank">Releases</a></li>
+            <li><a href="/security" target="_blank">セキュリティ&nbsp;ポリシー</a></li>
+            <li><a href="/usage" target="_blank">使用方法</a></li>
+            <li><a href="/brand" target="_blank">ブランド</a></li>
+            <li><a href="/desktopwallpapers" target="_blank">壁紙</a></li>
+            <li><a href="https://www.redhat.com/en/about/privacy-policy" target="_blank">プライバシーポリシー</a></li>
+            <li><a href="/sitemap" target="_blank">Sitemap</a></li>
+        </ul>
+      </div>
+      <div class="width-1-12 project-links">
+        <span>フォローする</span>
+        <ul class="footer-links">
+            <li><a href="https://x.com/quarkusio" target="_blank">X</a></li>
+            <li><a href="https://bsky.app/profile/quarkus.io" target="_blank">Bluesky</a></li>
+            <li><a rel="me" href="https://fosstodon.org/@quarkusio" target="_blank">Mastodon</a></li>
+            <li><a href="https://www.threads.com/@quarkusio" target="_blank">Threads</a></li>
+            <li><a href="https://www.facebook.com/quarkusio" target="_blank">Facebook</a></li>
+            <li><a href="https://www.linkedin.com/company/quarkusio/" target="_blank">Linkedin</a></li>
+            <li><a href="https://www.youtube.com/channel/UCaW8QG_QoIk_FnjLgr5eOqg" target="_blank">Youtube</a></li>
+            <li><a href="https://www.tiktok.com/@quarkusio" target="_blank">TikTok</a></li>
+            <li><a href="https://www.instagram.com/quarkusio" target="_blank">Instagram</a></li>
+            <li><a href="https://github.com/quarkusio" target="_blank">GitHub</a></li>
+        </ul>
+      </div>
+      <div class="width-2-12 project-links">
+        <span>ヘルプ</span>
+        <ul class="footer-links">
+            <li><a href="/support" target="_blank">サポート</a></li>
+            <li><a href="/guides" target="_blank">ガイド</a></li>
+            <li><a href="/faq" target="_blank">FAQ</a></li>
+            <li><a href="/get-started" target="_blank">入門</a></li>
+            <li><a href="https://stackoverflow.com/questions/tagged/quarkus" target="_blank">Stack Overflow</a></li>
+            <li><a href="https://github.com/quarkusio/quarkus/discussions" target="_blank">ディスカッション</a></li>
+            <li><a href="https://groups.google.com/forum/#!forum/quarkus-dev" target="_blank">開発メーリングリスト</a></li>
+            <li><a href="https://stats.uptimerobot.com/ze1PfweT2p" target="_blank">Quarkus サービスステータス</a></li>
+        </ul>
+      </div>
+      <div class="width-1-12 project-links">
+        <span>言語</span>
+        <ul class="footer-links">
+            <li><a href=" https://quarkus.io/ " target="_blank">English</a></li>
+            <li><a href="https://pt.quarkus.io/" target="_blank">ポルトガル語 &nbsp;(ブラジル)</a></li>
+            <li><a href=" https://es.quarkus.io/ " target="_blank">Español</a></li>
+            <li><a href="https://cn.quarkus.io/" target="_blank">简体中文</a></li>
+            <li><a href=" https://ja.quarkus.io/ " target="_blank">日本語</a></li>
+        </ul>
+      </div>
+
+      <div class="width-4-12 more-links">
+        <span>Quarkusはコミュニティプロジェクトで構成されています</span>
+        <ul class="footer-links">
+            <li><a href="https://vertx.io/" target="_blank">Eclipse Vert.x</a></li>
+            <li><a href="https://smallrye.io" target="_blank">SmallRye</a></li>
+            <li><a href="https://hibernate.org" target="_blank">Hibernate ORM</a></li>
+            <li><a href="https://netty.io" target="_blank">Netty</a></li>
+            <li><a href="https://resteasy.github.io" target="_blank">RESTEasy</a></li>
+            <li><a href="https://camel.apache.org" target="_blank">Apache Camel</a></li>
+            <li><a href="https://microprofile.io" target="_blank">Eclipse MicroProfile</a></li>
+            <li><a href="https://code.quarkus.io/" target="_blank">その他多数...</a></li>
+        </ul>
+      </div>
+  </div>
+</div>
+<div class="content cf-footer">
+  <div class="flexcontainer">
+    <div class="cf-logo">
+      <a class="cf-logo" href="https://www.commonhaus.org/" target="_blank"><img loading="lazy" src="https://raw.githubusercontent.com/commonhaus/artwork/main/foundation/brand/svg/CF_logo_horizontal_single_reverse.svg" alt="Commonhaus Foundation logo"/></a>
+    </div>
+    <div class="license">
+      Copyright © <a href="/">Quarkus</a>. All rights reserved. For details on our trademarks, please visit our <a href="https://www.commonhaus.org/policies/trademark-policy/">Trademark Policy</a> and <a href="https://www.commonhaus.org/trademarks/">Trademark List</a>. Trademarks of third parties are owned by their respective holders and their mention here does not suggest any endorsement or association.
+    </div>
+  </div>
+</div>
+
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/2.1.4/jquery.min.js" integrity="sha384-8gBf6Y4YYq7Jx97PIqmTwLPin4hxIzQw5aDmUg/DDhul9fFpbbLcLh3nTIIDJKhx" crossorigin="anonymous"></script>
+<script type="text/javascript" src="/assets/javascript/mobile-nav.js"></script>
+<script type="text/javascript" src="/assets/javascript/scroll-down.js"></script>
+<script src="/guides/javascript/config.js" type="text/javascript"></script>
+<script src="/assets/javascript/guides-version-dropdown.js" type="text/javascript"></script>
+<script src="/assets/javascript/guide-nav-drawer.js" type="text/javascript"></script>
+<script src="/assets/javascript/guide-toc-scroll.js" type="text/javascript"></script>
+<script src="/assets/javascript/back-to-top.js" type="text/javascript"></script>
+<script src="/assets/javascript/clipboard.min.js" type="text/javascript"></script>
+<script src="/assets/javascript/copy.js" type="text/javascript"></script>
+<script src="/assets/javascript/asciidoc-tabs.js" type="text/javascript"></script>
+<script src="/assets/javascript/future-date.js" type="text/javascript"></script>
+<script src="/assets/javascript/randomize.js" type="text/javascript"></script>
+<script src="/assets/javascript/time.js" type="text/javascript"></script>
+</body>
+
+</html>

@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+
+
+
+    <title>Quarkus Insights #264: JobRunr 9 on Quarkus 3.40 LTS: What Happens When a Job Fails Halfway? - Quarkus</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="
+  connect-src 'self' https://analytics.ossupstream.org/ https://search.quarkus.io https://ajax.googleapis.com;
+  script-src 'self' 'unsafe-inline' 'unsafe-eval'
+      
+      https://app.requestly.io/
+      jsonip.com
+      https://ajax.googleapis.com
+      https://use.fontawesome.com
+      http://www.youtube.com
+      https://giscus.app
+      https://analytics.ossupstream.org/
+      https://app.mailjet.com;
+
+  style-src 'self' https://fonts.googleapis.com https://use.fontawesome.com;
+  img-src 'self' * data:;
+  media-src 'self';
+  frame-src https://www.youtube.com https://player.restream.io https://app.mailjet.com http://xy0p2.mjt.lu https://mj.quarkus.io https://giscus.app;
+  base-uri 'none';
+  object-src 'none';
+  form-action 'none';
+  font-src 'self' https://use.fontawesome.com https://fonts.gstatic.com;" />
+    <script src="/assets/javascript/highlight.pack.js" type="text/javascript"></script>
+    <meta name="description" content="Ronald Dehuysser joins hosts Eric Deandrea and Holly Cummins to explore JobRunr 9 and its release alignment with Quarkus 3.40 LTS, demonstrating carbon-aware job scheduling, step-level idempotency with JobContext to safely recover from midway failures, real-time dashboard visualizations, and the road ahead with Quarkus 4.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@QuarkusIO">
+    <meta name="twitter:creator" content="@QuarkusIO">
+    <meta property="og:url" content="https://quarkus.io/blog/quarkus-insights-264-jobrunr-failure-handling/" />
+    <meta property="og:title" content="Quarkus Insights #264: JobRunr 9 on Quarkus 3.40 LTS: What Happens When a Job Fails Halfway?" />
+    <meta property="og:description" content="Ronald Dehuysser joins hosts Eric Deandrea and Holly Cummins to explore JobRunr 9 and its release alignment with Quarkus 3.40 LTS, demonstrating carbon-aware job scheduling, step-level idempotency with JobContext to safely recover from midway failures, real-time dashboard visualizations, and the road ahead with Quarkus 4." />
+    <meta property="og:image" content="https://quarkus.io/assets/images/quarkus_card.png" />
+    <link rel="canonical" href="https://quarkus.io/blog/quarkus-insights-264-jobrunr-failure-handling/">
+    <link rel="shortcut icon" type="image/png" href="/favicon.ico" >
+    <link rel="stylesheet" href="/guides/stylesheet/config.css" />
+    <script type="module" src="/static/bundle/app-UNQQD6ED.js"></script>
+      <link rel="stylesheet" href="/static/bundle/app-ZVWIIDQN.css" />
+    <link rel="stylesheet" href="https://use.fontawesome.com/releases/v6.5.2/css/all.css" crossorigin="anonymous">
+    <link rel="alternate" type="application/rss+xml"  href="/feed.xml" title="Quarkus - Supersonic Subatomic Java">
+
+  <!-- SEO ALTERNATES -->
+  <link rel="alternate" type="text/markdown" href="https://quarkus.io/blog/quarkus-insights-264-jobrunr-failure-handling/index.md" />
+    <script src="/assets/javascript/hl.js" type="text/javascript"></script>
+    <link rel="alternate" hreflang="x-default" href="https://quarkus.io/" />
+    <script src="/assets/javascript/tracking.js"></script>
+    <script src="/assets/javascript/colormode.js" type="text/javascript"></script>
+
+</head>
+
+<body class="post">
+
+<div class="nav-wrapper">
+  <div class="grid-wrapper">
+    <div class="width-12-12">
+      <input type="checkbox" id="checkbox" />
+      <nav id="main-nav" class="main-nav">
+        <div class="logo-wrapper">
+           <a href="/"><img src="/assets/images/quarkus_logo_horizontal_rgb_600px_reverse.webp" class="project-logo" title="Quarkus" alt="Quarkus"></a>
+        </div>
+    <label class="nav-toggle" for="checkbox">
+      <i class="fa fa-bars"></i>
+    </label>
+    <ul id="menu" class="menu">
+      <li class="dropdown">
+        <span>Why<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/about" class="">WHAT IS QUARKUS?</a></li>
+          <li><a href="/developer-joy" class="">DEVELOPER JOY</a></li>
+          <li><a href="/performance" class="">PERFORMANCE</a></li>
+          <li><a href="/kubernetes-native" class="">KUBERNETES NATIVE</a></li>
+          <li><a href="/standards" class="">STANDARDS</a></li>
+          <li><a href="/versatility" class="">VERSATILITY</a></li>
+          <li><a href="/container-first" class="">CONTAINER FIRST</a></li>
+          <li class="tertiarydropdown">
+            <span>USING SPRING?<i class="fas fa-chevron-down"></i></span>
+            <ul class="tertiarymenu">
+              <li><a href="/spring" class="">SPRING OVERVIEW</a></li>
+              <li><a href="/spring/migrate/" class="">MIGRATE TO QUARKUS</a></li>
+            </ul>
+          </li>
+          <li class="tertiarydropdown">
+            <span>AI<i class="fas fa-chevron-down"></i></span>
+            <ul class="tertiarymenu">
+              <li><a href="/ai" class="">AI OVERVIEW</a></li>
+              <li><a href="/java-for-ai" class="">JAVA FOR AI</a></li>
+              <li><a href="/quarkus-for-ai" class="">WHY QUARKUS FOR AI</a></li>
+              <li><a href="/ai-blueprints" class="">AI BLUEPRINTS</a></li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+      <li class="dropdown">
+        <span>Learn<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/get-started" class="">GET STARTED</a></li>
+          <li><a href="/guides" class="">DOCUMENTATION</a></li>
+          <li><a href="/releases/" class="">RELEASES</a></li>
+          <!-- Note that quarkus.io is hardcoded here, because the almanac is served from quarkusio/almanac, not by this site (nor by its pt, es, cn and ja sites) -->
+          <li><a href="https://quarkus.io/almanac/" class="">RELEASE ALMANAC</a></li>
+          <li><a href="/userstories/" class="">USER STORIES</a></li>  
+          <li><a href="/qtips" class="">"Q" TIP VIDEOS</a></li>          
+          <li><a href="/books" class="">BOOKS</a></li>
+          <li><a href="/workshops" class="">WORKSHOPS</a></li>
+          </ul>
+      </li>
+      <li class="dropdown">
+        <span>Extensions<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <!-- Note that quarkus.io is hardcoded here, because it is the only url which supports extensions -->
+          <li><a href="https://quarkus.io/extensions/" class="">BROWSE EXTENSIONS</a></li>
+          <li><a href="/faq/#what-is-a-quarkus-extension" class="">USE EXTENSIONS</a></li>
+          <li><a href="/guides/writing-extensions" class="">CREATE EXTENSIONS</a></li>
+          <li><a href="https://hub.quarkiverse.io" class="">SHARE EXTENSIONS</a></li>
+        </ul>
+      </li>
+      <li class="dropdown">
+        <span>Community<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/support/" class="">SUPPORT</a></li>
+          <li><a href="/blog" class="active">BLOG</a></li>
+          <li><a href="/discussion" class="">DISCUSSION</a></li>
+          <li><a href="/working-groups" class="">WORKING GROUPS</a></li>
+          <li><a href="/insights" class="">PODCAST</a></li>
+          <li><a href="/events" class="">EVENTS</a></li>
+          <li><a href="/newsletter" class="">NEWSLETTER</a></li>
+          <li><a href="https://github.com/orgs/quarkusio/projects/13/views/1" class="">ROADMAP</a></li>
+          <li><a href="/benefactors" class="">BENEFACTORS</a></li>
+          </ul>
+      </li>
+      <li>
+        <a href="https://code.quarkus.io" class="button-cta secondary white">START CODING</a>
+      </li>
+      <li class="dropdown">
+        <span><i class="fas fa-globe langicon"></i><i class="fas fa-chevron-down"></i></span>
+        <ul class="submenu">
+          <li><a href="https://quarkus.io/blog/quarkus-insights-264-jobrunr-failure-handling/" >OFFICIAL (ENGLISH)</a></li>
+          <li><a href="https://pt.quarkus.io/blog/quarkus-insights-264-jobrunr-failure-handling/">PORTUGUÊS (BR)</a></li>
+          <li><a href="https://es.quarkus.io/blog/quarkus-insights-264-jobrunr-failure-handling/">ESPAÑOL</a></li>
+          <li><a href="https://cn.quarkus.io/blog/quarkus-insights-264-jobrunr-failure-handling/">简体中文</a></li>
+          <li><a href="https://ja.quarkus.io/blog/quarkus-insights-264-jobrunr-failure-handling/">日本語</a></li>
+          </ul>
+      </li>
+      <li>
+        <button type="button" class="modeswitcher" id='theme-toggle'><i class="fas fa-sun" aria-hidden="true"></i><i class="fas fa-moon" aria-hidden="true"></i><i class="fas fa-cog" aria-hidden="true"></i></button>
+      </li>
+    </ul>
+      </nav>
+    </div>
+  </div>
+</div>
+<div class="content">
+<div class="full-width-breadcrumb-bg align-self">
+    <div class="width-12-12">
+        <p class="returnlink"><a href="/blog">Blog</a> <i class="fas fa-chevron-right"></i> Quarkus Insights #264: JobRunr 9 on Quarkus 3.40 LTS: What Happens When a Job Fails Halfway?</p>
+    </div>
+</div>
+
+<div class="post-page grid-wrapper">
+    <div class="width-8-12 width-12-12-m doc-content">
+        <div class="grid-wrapper">
+            <div class="width-12-12">
+                <div class="post-date">
+                    October 19, 2026
+                    <span class="tags"><a href="/blog/tag/quarkus-insights">#quarkus-insights</a></span>
+                </div>
+                <h1 class="post-title">Quarkus Insights #264: JobRunr 9 on Quarkus 3.40 LTS: What Happens When a Job Fails Halfway?</h1>
+                <div class="grid-wrapper">
+                    <div class="width-12-12 byline-wrapper">
+                        <div class="byline">
+                            
+                            <img class="headshot" src="https://www.gravatar.com/avatar/79a19dd43fbe2d3767ec71aba84d5ed0" alt="James Cobb avatar">
+                            <a href="/author/jcobb">James Cobb</a>
+                        </div>
+                    </div>
+                    <div class="width-12-12">
+                        <p class="insights-episode">
+                            <i class="fas fa-video"></i>
+                            Summary of Quarkus Insights <a href="https://www.youtube.com/watch?v=39ITv0GWyAY" target="_blank" rel="noopener">episode #264</a>
+                        </p>
+                    </div>
+                    <div class="width-12-12">
+<div class="paragraph">
+<p>この要約は AI を使用して生成され、人間によってレビューされました。詳細は <a href="https://www.youtube.com/watch?v=39ITv0GWyAY">ビデオを視聴</a> してください。</p>
+</div>
+<div class="sect1">
+<h2 id="_quarkus_insights_264_jobrunr_9_on_quarkus_3_40_lts_what_happens_when_a_job_fails_halfway">Quarkus Insights #264: Quarkus 3.40 LTS 上の JobRunr 9: ジョブが途中で失敗したときに何が起きるか？</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>バックグラウンドジョブ処理は現代の Web アプリケーションに不可欠ですが、長時間実行される分散タスクを確実に処理することは依然として永続的な課題です。マルチステップのジョブで、顧客への請求を行い、請求書を生成し、メール送信中にクラッシュした場合はどうなるでしょうか？第 264 回では、 <a href="https://www.jobrunr.io/">JobRunr</a> の作成者兼創設者である Ronald Dehuysser 氏が、ホストの Eric Deandrea 氏と Holly Cummins 氏と共に、JobRunr 9 のリリースと Quarkus 3.40 LTS への即日対応を祝います。Ronald 氏はライブコーディングとアーキテクチャーの議論を通じて、JobRunr が Java での分散処理をいかに簡素化し、クリーンエネルギーのグリッド予測に基づいてバックグラウンドタスクをスケジュールし、失敗したジョブが副作用を重複させることなく安全に再試行できるようにステップレベルのべき等性を保証するかを実演します。</p>
+</div>
+<iframe width="560" height="315" src="https://www.youtube.com/embed/39ITv0GWyAY" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_quarkus_ecosystem_news">Quarkus エコシステムニュース</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Holly 氏が、Quarkus エコシステム全体のアップデートでエピソードを開始しました。</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>Quarkus 3.40.1.1:</strong> 最新の長期サポート (LTS) ストリームで新しいマイクロリリースが利用可能です。</p>
+</li>
+<li>
+<p><strong>Quarkus 4 ベータ向けのエコシステムリリース:</strong> Quarkus 4 ベータの提供に伴い、多くの Quarkiverse およびエコシステムプロジェクトが新しいリリースを公開しており、その多くが早期の互換性を提供しています。</p>
+<div class="ulist">
+<ul>
+<li>
+<p>Quarkus <a href="https://github.com/quarkiverse/quarkus-github-action">GitHub Actions</a> 3.0.0 beta 2</p>
+</li>
+<li>
+<p><a href="https://community.jaspersoft.com/">JasperReports</a> 1.4.2</p>
+</li>
+<li>
+<p>Quarkus <a href="https://aws.amazon.com/">Amazon Web Services</a> (AWS) 4.0.0 beta 3</p>
+</li>
+<li>
+<p><a href="https://quarkus.io/extensions/io.quarkiverse.temporal/quarkus-temporal/">Quarkus Temporal</a> 1.0</p>
+</li>
+<li>
+<p><a href="https://quarkus.io/extensions/io.quarkiverse.networkfaults/quarkus-network-faults/">Quarkus Network Faults</a> 0.2.0 (カオスエンジニアリングと障害注入向けに設計)</p>
+</li>
+<li>
+<p><a href="https://quarkus.io/extensions/io.quarkiverse.systemd.notify/quarkus-systemd-notify/">SystemD Notify</a> 1.1 ( <a href="https://systemd.io/">systemd</a> サービス通知との統合)</p>
+</li>
+<li>
+<p><a href="https://quarkus.io/extensions/io.quarkiverse.ironjacamar/quarkus-ironjacamar/">IronJacamar</a> 2.0 beta 2</p>
+</li>
+<li>
+<p><a href="https://quarkus.io/extensions/io.quarkiverse.primefaces/quarkus-primefaces/">Quarkus PrimeFaces</a> 4.16.1</p>
+</li>
+<li>
+<p><a href="https://quarkiverse.github.io/quarkiverse-docs/quarkus-quinoa/dev/">Quinoa</a> 2.9.3</p>
+</li>
+<li>
+<p><a href="https://iamroq.dev/">Roq</a> 1.2.20</p>
+</li>
+</ul>
+</div>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_origins_and_architecture_of_jobrunr">JobRunr の起源とアーキテクチャー</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Ronald 氏は JobRunr の背景を共有しました。パンデミック前のフリーランス時代、彼は Java における分散コンピューティングの課題に直面していました。バックグラウンドタスクに一貫した相関 ID がなく、ジョブはモニタリングなしでデッドレターキューに消え、デバッグにはバラバラのログを解析する必要がありました。</p>
+</div>
+<div class="paragraph">
+<p>開発者に優しいツールがないことに不満を感じた Ronald 氏は、8 か月かけて JobRunr をゼロから構築しました。プロジェクトを商業的に持続可能にするために、オープンソースのコアと並行して Pro ティアを導入し、その後、5 人の専任チームを支えるフルタイムのビジネスへと成長しました。</p>
+</div>
+<div class="paragraph">
+<p>アーキテクチャー面では、JobRunr を使用することで、開発者は標準の Java 8+ ラムダをサービスや REST エンドポイントから直接エンキューできます。フロントエンドサーバー上で重いタスクを同期的に実行するのではなく、JobRunr は呼び出しをシリアライズし、 <a href="https://www.postgresql.org/">PostgreSQL</a> などの共有データベースに即座に永続化します。専用のバックグラウンドワーカーノードは、データベースを継続的にポーリングして保留中のジョブをロックし、非同期で作業を実行します。この設計により、Web エンドポイントは高速かつ軽量に保たれ、バックグラウンド処理ノードは <a href="https://www.redhat.com/en/technologies/cloud-computing/openshift">Red Hat OpenShift</a> などのコンテナープラットフォーム上で独立してスケールできるようになります。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_aligning_jobrunr_9_with_quarkus_3_40_lts">JobRunr 9 と Quarkus 3.40 LTS の連携</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>第 264 回の放送は、JobRunr 9 と Quarkus 3.40 LTS という 2 つの大きなリリースの節目と重なりました。Ronald 氏は、JobRunr チームがリリース当日にすべての Quarkus LTS ストリームをサポートすることを優先していると説明しました。Quarkus 3.40 が発表された際、チームはシームレスで即時の互換性を確保するためにリリースのタイミングを同期させました。</p>
+</div>
+<div class="paragraph">
+<p>ホストと Ronald 氏は、リリーストレインの管理、厳しい締め切りのバランス調整、そしてダウンストリームのリリースがアップストリームのリリース候補に依存している場合の複数プロジェクト間の依存関係の調整という現実について議論しました。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_live_demo_setting_up_jobrunr_in_quarkus">ライブデモ: Quarkus での JobRunr のセットアップ</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Ronald 氏は、Quarkus 3.40.1 と <a href="https://gradle.org/">Gradle</a> を使用して、 <a href="https://www.jetbrains.com/idea/">IntelliJ IDEA</a> で JobRunr を利用した Quarkus アプリケーションを構築する様子をライブで実演しました。</p>
+</div>
+<div class="paragraph">
+<p>セットアップの主な側面は以下の通りです。</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><strong>データベース設定:</strong> ジョブの永続化と分散ロックのための信頼できる唯一の情報源 (Source of Truth) として、中央の PostgreSQL データベースインスタンスに接続します。</p>
+</li>
+<li>
+<p><strong>Quarkus JobRunr エクステンション:</strong> エクステンションの依存関係を追加すると、 <code>JobScheduler</code> が自動的に設定され、注入可能な CDI Bean として公開されます。</p>
+</li>
+<li>
+<p><strong>コンストラクター注入:</strong> アプリケーションのビジネスサービスと <code>JobScheduler</code> の両方を Jakarta REST リソースに注入します。</p>
+</li>
+<li>
+<p><strong>ラムダによるジョブのエンキュー:</strong> <code>jobScheduler.enqueue) &#8594; myService.myBusinessMethod(input</code> を使用してバックグラウンド実行をトリガーします。</p>
+</li>
+<li>
+<p><strong>設定フラグ:</strong> 設定プロパティー (デプロイ環境ごとに環境変数で切り替え可能) を介して、バックグラウンドジョブ処理と JobRunr Web ダッシュボードを有効にします。</p>
+</li>
+<li>
+<p><strong>開発モードでのライブリロード:</strong> 間違った REST アテーションをその場で修正し、アプリケーションを再起動したり状態を失ったりすることなく即座に再テストすることで、Quarkus の開発モードを実演しました。</p>
+</li>
+</ol>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_carbon_aware_job_scheduling">カーボンアウェアなジョブスケジューリング</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Holly 氏と Ronald 氏は共に、グリーンソフトウェアエンジニアリングとサステナビリティに情熱を持っています。JobRunr において、Ronald 氏は開発者が計算ワークロードによる環境への影響を最小限に抑えられるよう、カーボンアウェアなスケジューリングを導入しました。</p>
+</div>
+<div class="paragraph">
+<p>バッチジョブをスケジュールする場合、特定の期限までにタスクが完了すれば、開発者は必ずしも即時実行を必要としません。カーボンアウェアなスケジューリングを使用すると、開発者は地理的な場所 (ベルギーなど) とターゲットの実行ウィンドウ (現在から 4 時間以内など) を指定します。</p>
+</div>
+<div class="paragraph">
+<p>舞台裏では、JobRunr がリアルタイムのエネルギーグリッドデータと予測を評価します。</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>グリッド強度予測:</strong> ヨーロッパでは、JobRunr は <a href="https://www.entsoe.eu/">ENTSO-E</a> (欧州電気事業共同体) の API に接続し、再生可能エネルギー (風力や太陽光) の発電によりグリッドの炭素排出量が最も少なくなる時期を予測します。</p>
+</li>
+<li>
+<p><strong>北米のグリッドサポート:</strong> 米国の電力グリッドは地域オペレーターごとに分断されているため、JobRunr は <a href="https://www.electricitymaps.com/">Electricity Maps</a> と提携して、北米全域のグリッド炭素集約度予測を提供しています。</p>
+</li>
+<li>
+<p><strong>フォールバック動作:</strong> グリッド予測 API が利用できなくなった場合、JobRunr は要求されたウィンドウの最後にジョブを安全にスケジュールし、実行前に最新のグリッドデータを取得できる可能性を最大化します。</p>
+</li>
+<li>
+<p><strong>現実世界での採用:</strong> スポーツ用品小売業の <a href="https://www.decathlon.com/">Decathlon</a> などのエンタープライズユーザーは、カーボンアウェアなスケジューリングを利用して、毎朝の実店舗の開店前に完了を保証しつつ、排出量の少ない時間帯にバッチデータを処理しています。</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>JobRunr ダッシュボードには、日周のグリッドパターンをマッピングした視覚的なグラフが表示され、太陽光発電のピーク、朝のコーヒーによる需要増、最適な低炭素実行ウィンドウを特定できます。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_handling_job_failures_halfway_step_level_idempotency_with_jobcontext">ジョブが途中で失敗した場合の対処: &lt;code&gt;JobContext&lt;/code&gt; によるステップレベルのべき等性</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>JobRunr 9 の中心的な焦点は、複雑なマルチステップジョブが実行の途中で失敗したときに何が起きるかに対処することです。</p>
+</div>
+<div class="paragraph">
+<p>E コマースの注文履行ワークフローを考えてみましょう。</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><a href="https://stripe.com/">Stripe</a> を介して顧客のクレジットカードに請求する。</p>
+</li>
+<li>
+<p>請求書の PDF ドキュメントを生成する。</p>
+</li>
+<li>
+<p><a href="https://sendgrid.com/">SendGrid</a> を介して請求書メールを送信する。</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>デフォルトでは、JobRunr は指数バックオフを使用して、失敗したジョブを最大 10 回まで自動的に再試行します。3 番目のステップが失敗した場合 (たとえば SendGrid が一時的な停止を経験した場合)、単純な再試行ではメソッド全体を最初から再度実行します。これにより、同じ注文に対して顧客に複数回請求してしまうリスクが生じます。</p>
+</div>
+<div class="paragraph">
+<p>この問題を解決するために、JobRunr 9 では <code>JobContext</code> と <code>runStepOnce(&#8230;&#8203;)</code> コンストラクトが導入されました。</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>ステップの記録:</strong> ジョブの各個別のフェーズは <code>jobContext.runStepOnce(&#8230;&#8203;)</code> ブロックでラップされます。</p>
+</li>
+<li>
+<p><strong>自動ステップスキップ:</strong> ステップが成功すると、JobRunr はその完了をジョブの状態メタデータに記録します。</p>
+</li>
+<li>
+<p><strong>安全な再試行:</strong> 後続のステップで例外が発生した場合、JobRunr は失敗したステップと残りのステップのみを再試行します。以前に完了したステップ (支払処理や請求書生成など) は自動的にスキップされます。</p>
+</li>
+<li>
+<p><strong>タイムラインの可視化:</strong> JobRunr ダッシュボードは、ジョブ実行のリアルタイムの視覚的なタイムラインを描画し、完了したステップを緑、失敗したステップを赤で表示し、再試行中にスキップされたステップを明確に示します。</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_open_source_vs_pro_and_workflow_orchestration">オープンソース vs Pro とワークフローオーケストレーション</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Ronald 氏は、JobRunr のオープンソース版と商用の Pro 版の違いを明確にしました。</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>オープンソース:</strong> フル機能の分散バックグラウンド処理、指数バックオフによる自動再試行、データベースによるジョブストレージ、カーボンアウェアなスケジューリング、および組み込みの Web ダッシュボード。</p>
+</li>
+<li>
+<p><strong>Pro ティア:</strong> 大規模なエンタープライズワークロード向けに設計されており、優先キュー、マルチテナンシー、バッチジョブチェーン (親ジョブが数百万の子ジョブを生成し、全体の成功時にのみフォローアップジョブをトリガーできる)、複雑なワークフロー状態マシン、およびエージェント AI アーキテクチャーに適したヒューマンインザループの承認ワークフローが追加されています。</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_looking_ahead_to_quarkus_4">Quarkus 4 の展望</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>エピソードの最後には、Quarkus 4 で予定されているアーキテクチャーのアップデートのプレビューが行われました。</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>コアコンポーネントのアップグレード:</strong> Quarkus 4 では、 <a href="https://netty.io/">Netty</a>、 <a href="https://vertx.io/">Eclipse Vert.x</a> 5、 <a href="https://hibernate.org/">Hibernate</a> 8、 <a href="https://github.com/FasterXML/jackson">Jackson</a> 3 など、基本的な依存関係全体でメジャーアップグレードが行われます。</p>
+</li>
+<li>
+<p><strong>Java 21 ベースライン:</strong> Quarkus 4 では Java 21 が最低ベースラインとなり、フレームワーク全体で仮想スレッドの深い最適化が可能になります。</p>
+</li>
+<li>
+<p><strong>仮想スレッドのスループット:</strong> Ronald 氏は、JobRunr のワークロードを仮想スレッドで実行すると、データベースクエリやアウトバウンド HTTP ネットワークコールの際に効率的に制御を譲ることで、プラットフォームスレッドと比較してジョブ処理のスループットがほぼ 2 倍になると指摘しました。</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_key_takeaways">主なまとめ</h2>
+<div class="sectionbody">
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><strong>JobRunr は分散 Java ジョブを簡素化する:</strong> メッセージキューや複雑なシリアライズを管理することなく、標準の Java ラムダでバックグラウンドタスクをエンキューできます。</p>
+</li>
+<li>
+<p><strong>Quarkus 3.40 LTS への対応:</strong> JobRunr 9 は、即日互換性を確保するために Quarkus 3.40 LTS と足並みを揃えてリリースされました。</p>
+</li>
+<li>
+<p><strong>CDI と開発モードの統合:</strong> Quarkus JobRunr エクステンションは <code>JobScheduler</code> を CDI Bean に注入し、Quarkus の開発モードによるライブコーディングをそのままサポートします。</p>
+</li>
+<li>
+<p><strong>カーボンアウェアなスケジューリング:</strong> ヨーロッパの ENTSO-E や北米の Electricity Maps を活用し、エネルギーグリッドの炭素集約度が最も低い時間に緊急性の低いジョブを実行するようにスケジュールします。</p>
+</li>
+<li>
+<p><strong>デフォルトの自動再試行:</strong> JobRunr は、指数バックオフを使用して、失敗したジョブを最大 10 回まで自動的に再試行します。</p>
+</li>
+<li>
+<p><strong>部分的な失敗のリスク:</strong> セーフガードなしでマルチステップのジョブを再試行すると、クレジットカードの重複請求など、意図しない副作用が発生する可能性があります。</p>
+</li>
+<li>
+<p><strong><code>runStepOnce</code> によるステップレベルのべき等性:</strong> JobRunr 9 の <code>JobContext</code> は完了したステップを記録し、再試行時にそれらをスキップすることで、途中で失敗した場合の安全なリカバリーを保証します。</p>
+</li>
+<li>
+<p><strong>リアルタイムダッシュボード:</strong> 内蔵ダッシュボードにより、ジョブキュー、実行タイムライン、ステップステータス、およびグリッド炭素集約度グラフを可視化します。</p>
+</li>
+<li>
+<p><strong>JobRunr Pro における高度なワークフロー:</strong> エンタープライズ機能には、マルチテナンシー、優先キュー、バッチジョブのファンアウト、およびヒューマンインザループのワークフローが含まれます。</p>
+</li>
+<li>
+<p><strong>Quarkus 4 と仮想スレッド:</strong> Quarkus 4 で Java 21 ベースラインにアップグレードすることで、仮想スレッド上で実行される I/O 集約型のバックグラウンドジョブのスループットが大幅に向上します。</p>
+</li>
+</ol>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_conclusion">まとめ</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>バックグラウンドジョブの信頼性には、単なる自動再試行以上のものが必要です。実行の途中で問題が発生した際、正確な可視性と安全なリカバリーメカニズムが求められます。JobRunr 9 は、開発者に優しいラムダスケジューリングと <code>JobContext</code> によるステップレベルのべき等性、リアルタイムのダッシュボードによる可観測性、そして革新的なカーボンアウェアなスケジューリングを組み合わせることで、この約束を果たします。ファーストクラスの Quarkus エクステンション統合により、Quarkus 3.40 LTS の開発者は、完全な自信を持って重い処理をバックグラウンドワーカーにオフロードできます。来週の Quarkus Insights では、Eric Deandrea 氏が <a href="https://langfuse.com/">Langfuse</a> を使用した LLM の評価と可観測性について発表します。</p>
+</div>
+<div class="sect5">
+<h6 id="_watch_the_full_episode_on_the_quarkus_youtube_channel_and_explore_jobrunr_documentation_at_jobrunr_io">&lt;a href="https://www.youtube.com/quarkusio"&gt;Quarkus YouTube チャンネル&lt;/a&gt;で全編を視聴し、 &lt;a href="https://www.jobrunr.io/"&gt;jobrunr.io&lt;/a&gt; で JobRunr のドキュメントを確認してください。</h6>
+
+</div>
+</div>
+</div>                    </div>
+                    <div class="width-12-12">
+                        <p class="insights-episode-footer"><a href="/insights">See all Quarkus Insights episodes &rsaquo;</a></p>
+                    </div>
+                    <div class="width-12-12"><div class="share-page">
+  <a class="share-linkedin" href="https://www.linkedin.com/shareArticle?mini=true&url=https://quarkus.io/blog/quarkus-insights-264-jobrunr-failure-handling/&title=Quarkus%20Insights%20%23264%3A%20JobRunr%209%20on%20Quarkus%203.40%20LTS%3A%20What%20Happens%20When%20a%20Job%20Fails%20Halfway%3F" rel="nofollow" target="_blank" title="Share on LinkedIn">
+    <i class="fa-brands fa-linkedin fa-xl"></i>
+  </a>
+  <a class="share-x" href="https://x.com/intent/tweet?text=Quarkus%20Insights%20%23264%3A%20JobRunr%209%20on%20Quarkus%203.40%20LTS%3A%20What%20Happens%20When%20a%20Job%20Fails%20Halfway%3F&url=https://quarkus.io/blog/quarkus-insights-264-jobrunr-failure-handling/&via=quarkusio&related=quarkusio" rel="nofollow" target="_blank" title="Share on X">
+    <i class="fa-brands fa-square-x-twitter fa-xl"></i>
+  </a>
+  <a class="share-facebook" href="https://facebook.com/sharer.php?u=https://quarkus.io/blog/quarkus-insights-264-jobrunr-failure-handling/" rel="nofollow" target="_blank" title="Share on Facebook">
+    <i class="fa-brands fa-square-facebook fa-xl"></i>
+  </a>
+  <a class="share-reddit" href="http://www.reddit.com/submit?url=https://quarkus.io/blog/quarkus-insights-264-jobrunr-failure-handling/" onclick="window.open(this.href, 'pop-up', 'left=20,top=20,width=900,height=500,toolbar=1,resizable=0'); return false;" title="Share on Reddit" >
+    <i class="fa-brands fa-square-reddit fa-xl"></i>
+  </a>
+  <a class="share-email" href="mailto:?subject=Quarkus%20Insights%20%23264%3A%20JobRunr%209%20on%20Quarkus%203.40%20LTS%3A%20What%20Happens%20When%20a%20Job%20Fails%20Halfway%3F&amp;body=Quarkus%20Insights%20%23264%3A%20JobRunr%209%20on%20Quarkus%203.40%20LTS%3A%20What%20Happens%20When%20a%20Job%20Fails%20Halfway%3F%20https://quarkus.io/blog/quarkus-insights-264-jobrunr-failure-handling/" title="Share via Email" >
+    <i class="fa-solid fa-envelope fa-xl"></i>
+  </a>
+</div>
+</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="post-page grid-wrapper">
+    <div class="width-8-12 width-12-12-m doc-content">
+        <script src="https://giscus.app/client.js"
+                data-repo="quarkusio/quarkus"
+                data-repo-id="MDEwOlJlcG9zaXRvcnkxMzk5MTQ5MzI="
+                data-category="Quarkus Blog/Website"
+                data-category-id="DIC_kwDOCFbutM4CAFFV"
+                data-mapping="og:title"
+                data-reactions-enabled="1"
+                data-emit-metadata="0"
+                data-theme="preferred_color_scheme"
+                data-lang="en"
+                crossorigin="anonymous"
+                async>
+        </script>
+    </div>
+</div>
+
+
+
+
+
+
+
+
+
+</div>
+
+<div class="content project-footer">
+  <div class="footer-section">
+    <div class="logo-wrapper">
+      <a href="/"><img loading="lazy" src="/assets/images/quarkus_logo_horizontal_rgb_reverse.svg" class="project-logo" title="Quarkus" alt="Quarkus"></a>
+    </div>
+  </div>
+  <div class="grid-wrapper">
+    <p class="grid__item width-3-12">Quarkus is open. All dependencies of this project are available under the <a href='https://www.apache.org/licenses/LICENSE-2.0' target='_blank'>Apache Software License 2.0</a> or compatible license. <i class='fab fa-creative-commons'></i><i class='fab fa-creative-commons-by'></i> <a href='https://creativecommons.org/licenses/by/3.0/' target='_blank'>CC by 3.0</a><br /><br />This website was built with <a href='https://iamroq.dev/' target='_blank'>Roq</a> on Quarkus, is hosted on <a href='https://pages.github.com/' target='_blank'>GitHub Pages</a> and is completely open source. If you want to make it better, <a href='https://github.com/quarkusio/quarkusio.github.io' target='_blank'>fork the website</a> and show us what you’ve got.</p>
+
+      <div class="width-1-12 project-links">
+        <span>ナビゲーション</span>
+        <ul class="footer-links">
+            <li><a href="/" target="_blank">ホーム</a></li>
+            <li><a href="/about" target="_blank">Quarkusについて</a></li>
+            <li><a href="/blog" target="_blank">ブログ</a></li>
+            <li><a href="/insights" target="_blank">ポッドキャスト</a></li>
+            <li><a href="/events" target="_blank">イベント</a></li>
+            <li><a href="/newsletter" target="_blank">ニュースレター</a></li>
+            <li><a href="/userstories" target="_blank">ユーザーストーリー</a></li>
+            <li><a href="https://github.com/orgs/quarkusio/projects/13/views/1" target="_blank">ロードマップ</a></li>
+            <li><a href="/releases" target="_blank">Releases</a></li>
+            <li><a href="/security" target="_blank">セキュリティ&nbsp;ポリシー</a></li>
+            <li><a href="/usage" target="_blank">使用方法</a></li>
+            <li><a href="/brand" target="_blank">ブランド</a></li>
+            <li><a href="/desktopwallpapers" target="_blank">壁紙</a></li>
+            <li><a href="https://www.redhat.com/en/about/privacy-policy" target="_blank">プライバシーポリシー</a></li>
+            <li><a href="/sitemap" target="_blank">Sitemap</a></li>
+        </ul>
+      </div>
+      <div class="width-1-12 project-links">
+        <span>フォローする</span>
+        <ul class="footer-links">
+            <li><a href="https://x.com/quarkusio" target="_blank">X</a></li>
+            <li><a href="https://bsky.app/profile/quarkus.io" target="_blank">Bluesky</a></li>
+            <li><a rel="me" href="https://fosstodon.org/@quarkusio" target="_blank">Mastodon</a></li>
+            <li><a href="https://www.threads.com/@quarkusio" target="_blank">Threads</a></li>
+            <li><a href="https://www.facebook.com/quarkusio" target="_blank">Facebook</a></li>
+            <li><a href="https://www.linkedin.com/company/quarkusio/" target="_blank">Linkedin</a></li>
+            <li><a href="https://www.youtube.com/channel/UCaW8QG_QoIk_FnjLgr5eOqg" target="_blank">Youtube</a></li>
+            <li><a href="https://www.tiktok.com/@quarkusio" target="_blank">TikTok</a></li>
+            <li><a href="https://www.instagram.com/quarkusio" target="_blank">Instagram</a></li>
+            <li><a href="https://github.com/quarkusio" target="_blank">GitHub</a></li>
+        </ul>
+      </div>
+      <div class="width-2-12 project-links">
+        <span>ヘルプ</span>
+        <ul class="footer-links">
+            <li><a href="/support" target="_blank">サポート</a></li>
+            <li><a href="/guides" target="_blank">ガイド</a></li>
+            <li><a href="/faq" target="_blank">FAQ</a></li>
+            <li><a href="/get-started" target="_blank">入門</a></li>
+            <li><a href="https://stackoverflow.com/questions/tagged/quarkus" target="_blank">Stack Overflow</a></li>
+            <li><a href="https://github.com/quarkusio/quarkus/discussions" target="_blank">ディスカッション</a></li>
+            <li><a href="https://groups.google.com/forum/#!forum/quarkus-dev" target="_blank">開発メーリングリスト</a></li>
+            <li><a href="https://stats.uptimerobot.com/ze1PfweT2p" target="_blank">Quarkus サービスステータス</a></li>
+        </ul>
+      </div>
+      <div class="width-1-12 project-links">
+        <span>言語</span>
+        <ul class="footer-links">
+            <li><a href=" https://quarkus.io/ " target="_blank">English</a></li>
+            <li><a href="https://pt.quarkus.io/" target="_blank">ポルトガル語 &nbsp;(ブラジル)</a></li>
+            <li><a href=" https://es.quarkus.io/ " target="_blank">Español</a></li>
+            <li><a href="https://cn.quarkus.io/" target="_blank">简体中文</a></li>
+            <li><a href=" https://ja.quarkus.io/ " target="_blank">日本語</a></li>
+        </ul>
+      </div>
+
+      <div class="width-4-12 more-links">
+        <span>Quarkusはコミュニティプロジェクトで構成されています</span>
+        <ul class="footer-links">
+            <li><a href="https://vertx.io/" target="_blank">Eclipse Vert.x</a></li>
+            <li><a href="https://smallrye.io" target="_blank">SmallRye</a></li>
+            <li><a href="https://hibernate.org" target="_blank">Hibernate ORM</a></li>
+            <li><a href="https://netty.io" target="_blank">Netty</a></li>
+            <li><a href="https://resteasy.github.io" target="_blank">RESTEasy</a></li>
+            <li><a href="https://camel.apache.org" target="_blank">Apache Camel</a></li>
+            <li><a href="https://microprofile.io" target="_blank">Eclipse MicroProfile</a></li>
+            <li><a href="https://code.quarkus.io/" target="_blank">その他多数...</a></li>
+        </ul>
+      </div>
+  </div>
+</div>
+<div class="content cf-footer">
+  <div class="flexcontainer">
+    <div class="cf-logo">
+      <a class="cf-logo" href="https://www.commonhaus.org/" target="_blank"><img loading="lazy" src="https://raw.githubusercontent.com/commonhaus/artwork/main/foundation/brand/svg/CF_logo_horizontal_single_reverse.svg" alt="Commonhaus Foundation logo"/></a>
+    </div>
+    <div class="license">
+      Copyright © <a href="/">Quarkus</a>. All rights reserved. For details on our trademarks, please visit our <a href="https://www.commonhaus.org/policies/trademark-policy/">Trademark Policy</a> and <a href="https://www.commonhaus.org/trademarks/">Trademark List</a>. Trademarks of third parties are owned by their respective holders and their mention here does not suggest any endorsement or association.
+    </div>
+  </div>
+</div>
+
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/2.1.4/jquery.min.js" integrity="sha384-8gBf6Y4YYq7Jx97PIqmTwLPin4hxIzQw5aDmUg/DDhul9fFpbbLcLh3nTIIDJKhx" crossorigin="anonymous"></script>
+<script type="text/javascript" src="/assets/javascript/mobile-nav.js"></script>
+<script type="text/javascript" src="/assets/javascript/scroll-down.js"></script>
+<script src="/guides/javascript/config.js" type="text/javascript"></script>
+<script src="/assets/javascript/guides-version-dropdown.js" type="text/javascript"></script>
+<script src="/assets/javascript/guide-nav-drawer.js" type="text/javascript"></script>
+<script src="/assets/javascript/guide-toc-scroll.js" type="text/javascript"></script>
+<script src="/assets/javascript/back-to-top.js" type="text/javascript"></script>
+<script src="/assets/javascript/clipboard.min.js" type="text/javascript"></script>
+<script src="/assets/javascript/copy.js" type="text/javascript"></script>
+<script src="/assets/javascript/asciidoc-tabs.js" type="text/javascript"></script>
+<script src="/assets/javascript/future-date.js" type="text/javascript"></script>
+<script src="/assets/javascript/randomize.js" type="text/javascript"></script>
+<script src="/assets/javascript/time.js" type="text/javascript"></script>
+</body>
+
+</html>

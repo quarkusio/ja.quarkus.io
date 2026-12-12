@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+
+
+
+    <title>Profile-Guided Optimization for Quarkus Native Images - Quarkus</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="
+  connect-src 'self' https://analytics.ossupstream.org/ https://search.quarkus.io https://ajax.googleapis.com;
+  script-src 'self' 'unsafe-inline' 'unsafe-eval'
+      
+      https://app.requestly.io/
+      jsonip.com
+      https://ajax.googleapis.com
+      https://use.fontawesome.com
+      http://www.youtube.com
+      https://giscus.app
+      https://analytics.ossupstream.org/
+      https://app.mailjet.com;
+
+  style-src 'self' https://fonts.googleapis.com https://use.fontawesome.com;
+  img-src 'self' * data:;
+  media-src 'self';
+  frame-src https://www.youtube.com https://player.restream.io https://app.mailjet.com http://xy0p2.mjt.lu https://mj.quarkus.io https://giscus.app;
+  base-uri 'none';
+  object-src 'none';
+  form-action 'none';
+  font-src 'self' https://use.fontawesome.com https://fonts.gstatic.com;" />
+    <script src="/assets/javascript/highlight.pack.js" type="text/javascript"></script>
+    <meta name="description" content="Quarkus 3.35 introduces Profile-Guided Optimization (PGO) support for native images. Enable it with quarkus.native.pgo.enabled=true and let your integration tests drive the profiling - the build automatically produces an optimized native binary tailored to your application&#39;s actual runtime behavior.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@QuarkusIO">
+    <meta name="twitter:creator" content="@QuarkusIO">
+    <meta property="og:url" content="https://quarkus.io/blog/native-pgo/" />
+    <meta property="og:title" content="Profile-Guided Optimization for Quarkus Native Images" />
+    <meta property="og:description" content="Quarkus 3.35 introduces Profile-Guided Optimization (PGO) support for native images. Enable it with quarkus.native.pgo.enabled=true and let your integration tests drive the profiling - the build automatically produces an optimized native binary tailored to your application&#39;s actual runtime behavior." />
+    <meta property="og:image" content="https://quarkus.io/assets/images/quarkus_card.png" />
+    <link rel="canonical" href="https://quarkus.io/blog/native-pgo/">
+    <link rel="shortcut icon" type="image/png" href="/favicon.ico" >
+    <link rel="stylesheet" href="/guides/stylesheet/config.css" />
+    <script type="module" src="/static/bundle/app-UNQQD6ED.js"></script>
+      <link rel="stylesheet" href="/static/bundle/app-ZVWIIDQN.css" />
+    <link rel="stylesheet" href="https://use.fontawesome.com/releases/v6.5.2/css/all.css" crossorigin="anonymous">
+    <link rel="alternate" type="application/rss+xml"  href="/feed.xml" title="Quarkus - Supersonic Subatomic Java">
+
+  <!-- SEO ALTERNATES -->
+  <link rel="alternate" type="text/markdown" href="https://quarkus.io/blog/native-pgo/index.md" />
+    <script src="/assets/javascript/hl.js" type="text/javascript"></script>
+    <link rel="alternate" hreflang="x-default" href="https://quarkus.io/" />
+    <script src="/assets/javascript/tracking.js"></script>
+    <script src="/assets/javascript/colormode.js" type="text/javascript"></script>
+
+</head>
+
+<body class="post">
+
+<div class="nav-wrapper">
+  <div class="grid-wrapper">
+    <div class="width-12-12">
+      <input type="checkbox" id="checkbox" />
+      <nav id="main-nav" class="main-nav">
+        <div class="logo-wrapper">
+           <a href="/"><img src="/assets/images/quarkus_logo_horizontal_rgb_600px_reverse.webp" class="project-logo" title="Quarkus" alt="Quarkus"></a>
+        </div>
+    <label class="nav-toggle" for="checkbox">
+      <i class="fa fa-bars"></i>
+    </label>
+    <ul id="menu" class="menu">
+      <li class="dropdown">
+        <span>Why<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/about" class="">WHAT IS QUARKUS?</a></li>
+          <li><a href="/developer-joy" class="">DEVELOPER JOY</a></li>
+          <li><a href="/performance" class="">PERFORMANCE</a></li>
+          <li><a href="/kubernetes-native" class="">KUBERNETES NATIVE</a></li>
+          <li><a href="/standards" class="">STANDARDS</a></li>
+          <li><a href="/versatility" class="">VERSATILITY</a></li>
+          <li><a href="/container-first" class="">CONTAINER FIRST</a></li>
+          <li class="tertiarydropdown">
+            <span>USING SPRING?<i class="fas fa-chevron-down"></i></span>
+            <ul class="tertiarymenu">
+              <li><a href="/spring" class="">SPRING OVERVIEW</a></li>
+              <li><a href="/spring/migrate/" class="">MIGRATE TO QUARKUS</a></li>
+            </ul>
+          </li>
+          <li class="tertiarydropdown">
+            <span>AI<i class="fas fa-chevron-down"></i></span>
+            <ul class="tertiarymenu">
+              <li><a href="/ai" class="">AI OVERVIEW</a></li>
+              <li><a href="/java-for-ai" class="">JAVA FOR AI</a></li>
+              <li><a href="/quarkus-for-ai" class="">WHY QUARKUS FOR AI</a></li>
+              <li><a href="/ai-blueprints" class="">AI BLUEPRINTS</a></li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+      <li class="dropdown">
+        <span>Learn<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/get-started" class="">GET STARTED</a></li>
+          <li><a href="/guides" class="">DOCUMENTATION</a></li>
+          <li><a href="/releases/" class="">RELEASES</a></li>
+          <!-- Note that quarkus.io is hardcoded here, because the almanac is served from quarkusio/almanac, not by this site (nor by its pt, es, cn and ja sites) -->
+          <li><a href="https://quarkus.io/almanac/" class="">RELEASE ALMANAC</a></li>
+          <li><a href="/userstories/" class="">USER STORIES</a></li>  
+          <li><a href="/qtips" class="">"Q" TIP VIDEOS</a></li>          
+          <li><a href="/books" class="">BOOKS</a></li>
+          <li><a href="/workshops" class="">WORKSHOPS</a></li>
+          </ul>
+      </li>
+      <li class="dropdown">
+        <span>Extensions<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <!-- Note that quarkus.io is hardcoded here, because it is the only url which supports extensions -->
+          <li><a href="https://quarkus.io/extensions/" class="">BROWSE EXTENSIONS</a></li>
+          <li><a href="/faq/#what-is-a-quarkus-extension" class="">USE EXTENSIONS</a></li>
+          <li><a href="/guides/writing-extensions" class="">CREATE EXTENSIONS</a></li>
+          <li><a href="https://hub.quarkiverse.io" class="">SHARE EXTENSIONS</a></li>
+        </ul>
+      </li>
+      <li class="dropdown">
+        <span>Community<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/support/" class="">SUPPORT</a></li>
+          <li><a href="/blog" class="active">BLOG</a></li>
+          <li><a href="/discussion" class="">DISCUSSION</a></li>
+          <li><a href="/working-groups" class="">WORKING GROUPS</a></li>
+          <li><a href="/insights" class="">PODCAST</a></li>
+          <li><a href="/events" class="">EVENTS</a></li>
+          <li><a href="/newsletter" class="">NEWSLETTER</a></li>
+          <li><a href="https://github.com/orgs/quarkusio/projects/13/views/1" class="">ROADMAP</a></li>
+          <li><a href="/benefactors" class="">BENEFACTORS</a></li>
+          </ul>
+      </li>
+      <li>
+        <a href="https://code.quarkus.io" class="button-cta secondary white">START CODING</a>
+      </li>
+      <li class="dropdown">
+        <span><i class="fas fa-globe langicon"></i><i class="fas fa-chevron-down"></i></span>
+        <ul class="submenu">
+          <li><a href="https://quarkus.io/blog/native-pgo/" >OFFICIAL (ENGLISH)</a></li>
+          <li><a href="https://pt.quarkus.io/blog/native-pgo/">PORTUGUÊS (BR)</a></li>
+          <li><a href="https://es.quarkus.io/blog/native-pgo/">ESPAÑOL</a></li>
+          <li><a href="https://cn.quarkus.io/blog/native-pgo/">简体中文</a></li>
+          <li><a href="https://ja.quarkus.io/blog/native-pgo/">日本語</a></li>
+          </ul>
+      </li>
+      <li>
+        <button type="button" class="modeswitcher" id='theme-toggle'><i class="fas fa-sun" aria-hidden="true"></i><i class="fas fa-moon" aria-hidden="true"></i><i class="fas fa-cog" aria-hidden="true"></i></button>
+      </li>
+    </ul>
+      </nav>
+    </div>
+  </div>
+</div>
+<div class="content">
+<div class="full-width-breadcrumb-bg align-self">
+    <div class="width-12-12">
+        <p class="returnlink"><a href="/blog">Blog</a> <i class="fas fa-chevron-right"></i> Profile-Guided Optimization for Quarkus Native Images</p>
+    </div>
+</div>
+
+<div class="post-page grid-wrapper">
+    <div class="width-8-12 width-12-12-m doc-content">
+        <div class="grid-wrapper">
+            <div class="width-12-12">
+                <div class="post-date">
+                    May 27, 2026
+                    <span class="tags"><a href="/blog/tag/performance">#performance</a><a href="/blog/tag/native">#native</a><a href="/blog/tag/graalvm">#graalvm</a><a href="/blog/tag/pgo">#pgo</a></span>
+                </div>
+                <h1 class="post-title">Profile-Guided Optimization for Quarkus Native Images</h1>
+                <div class="grid-wrapper">
+                    <div class="width-12-12 byline-wrapper">
+                        <div class="byline">
+                            
+                            <img class="headshot" src="https://www.gravatar.com/avatar/dd57c2732aea5fe7eb686d17cfe14b44" alt="Georgios Andrianakis avatar">
+                            <a href="/author/geoand">Georgios Andrianakis</a>
+                        </div>
+                    </div>
+                    <div class="width-12-12">
+<div class="paragraph">
+<p>ネイティブイメージは高速です。しかし、さらに高速化できるとしたらどうでしょうか。</p>
+</div>
+<div class="paragraph">
+<p>Profile-Guided Optimization (PGO) は、数十年前からネイティブコードのコンパイルに使用されてきたコンパイラー技術です。その考え方は単純です。代表的なワークロードでアプリケーションを実行して、どのコードパスが頻繁に実行されるか (ホットであるか) に関するプロファイリングデータを収集し、その知識を用いて再コンパイルすることで、より最適化されたバイナリーを生成します。</p>
+</div>
+<div class="paragraph">
+<p>GraalVM は長年 PGO をサポートしてきましたが、それを使用するには手動の手順が必要でした。インストルメントされたバイナリーをビルドし、ワークロードを実行し、プロファイルを収集してから、そのプロファイルを使用して再ビルドするという手順です。このワークフローは、一般的な Quarkus の開発サイクルには自然に適合しませんでした。</p>
+</div>
+<div class="paragraph">
+<p>Quarkus 3.35 以降、PGO をネイティブビルドプロセスに直接統合しました。アプリケーションを検証するために作成済みのものと同じ統合テストが、自動的にプロファイリングを実行するようになります。1 つのフラグと 1 つのビルドコマンドだけで、PGO で最適化されたネイティブイメージを取得できます。</p>
+</div>
+<div class="sect1">
+<h2 id="_what_is_profile_guided_optimization">Profile-Guided Optimization とは</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Profile-Guided Optimization は、2 つのフェーズからなるコンパイル技術です。</p>
+</div>
+<div class="dlist">
+<dl>
+<dt class="hdlist1">フェーズ 1 - インストルメンテーション</dt>
+<dd>
+<p>コンパイラーは、実行時に実行データを記録するインストルメントされたバイナリーを生成します。このバイナリーはプロファイリング用のインストルメンテーションが含まれているため、通常のビルドよりもわずかに低速でサイズも大きくなります。</p>
+</dd>
+<dt class="hdlist1">フェーズ 2 - 最適化</dt>
+<dd>
+<p>コンパイラーは、収集されたプロファイルデータを使用して、より適切な最適化の決定を行います。これには、どのメソッドをインライン化するか、キャッシュの局所性を高めるためにコードをどのように配置するか、どの分岐が発生しやすく、どの分岐が発生しにくいか、そして最適化の労力をどこに集中させるかが含まれます。</p>
+</dd>
+</dl>
+</div>
+<div class="paragraph">
+<p>その結果、汎用的なヒューリスティックではなく、アプリケーションの実際の実行時の振る舞い (どのメソッドがホットか、どの分岐が通るか、コールサイトにどの型が現れるか) に最適化されたバイナリーが得られます。プロファイルは <code>.iprof</code> ファイルに保存され、GraalVM の <code>native-image</code> ツールが最適化ビルド中にこれを使用します。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_getting_started">はじめに</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>プロジェクトにすでに <code>@QuarkusIntegrationTest</code> テストがある場合、PGO の有効化は単一のプロパティーを設定するだけです。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">quarkus.native.pgo.enabled=true</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>あとは通常通りビルドします (PGO にはネイティブビルドが必要なため、<code>-Dnative</code> が必要です)。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">./mvnw verify -Dnative -Dquarkus.native.pgo.enabled=true</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>ビルドプロセスは 3 つのフェーズで構成されるようになります。</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><strong>インストルメントされたビルド</strong>: Quarkus は <code>--pgo-instrument</code> を指定してネイティブイメージをビルドします。このバイナリーにはプロファイリング用のインストルメンテーションが含まれています。</p>
+</li>
+<li>
+<p><strong>トレーニング実行</strong>: インストルメントされたバイナリーに対して <code>@QuarkusIntegrationTest</code> テストが実行されます。テストがエンドポイントや機能を利用すると、バイナリーはプロファイリングデータを <code>default.iprof</code> に書き込みます。</p>
+</li>
+<li>
+<p><strong>最適化ビルド</strong>: Quarkus は <code>--pgo=default.iprof</code> を指定して自動的にネイティブイメージを再ビルドし、インストルメントされたものを置き換える最適化されたバイナリーを生成します。</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p><code>target/</code> 内の最終的なバイナリーは PGO 最適化バージョンです。インストルメントされたバイナリーは、参照用に <code>.instrumented</code> 接尾辞が付いた状態でその横に保持されます。</p>
+</div>
+<div class="sect2">
+<h3 id="_requirements">要件</h3>
+<div class="paragraph">
+<p>PGO には <strong>Oracle GraalVM</strong> が必要です。GraalVM のコミュニティービルド (Mandrel や Liberica NIK を含む) には PGO サポートが含まれていません。</p>
+</div>
+<div class="paragraph">
+<p>Oracle GraalVM 以外のディストリビューションで PGO を有効にしようとすると、ビルドは明確なエラーメッセージとともに失敗します。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-none hljs">Profile-Guided Optimization (PGO) requires Oracle GraalVM.
+Detected distribution: MANDREL.
+Please use Oracle GraalVM or disable PGO with quarkus.native.pgo.enabled=false</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Oracle GraalVM は <a href="https://www.oracle.com/java/technologies/downloads/#graalvmjava25">oracle.com</a> からダウンロードするか、 <a href="https://sdkman.io/">SDKMAN</a> を使用して入手できます。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">sdk install java 25-graal
+sdk use java 25-graal</code></pre>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_what_makes_a_good_training_workload">適切なトレーニングワークロードとは何か</h3>
+<div class="paragraph">
+<p>PGO 最適化の品質は、完全にプロファイリングデータに依存します。<code>@QuarkusIntegrationTest</code> テストでは、本番環境で重要となるコードパスを実行する必要があります。</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>ホットパスをカバーする</strong>: 本番環境のリクエストの 90% が特定のエンドポイントに集中する場合は、テストでそのエンドポイントを集中的に実行するようにしてください。</p>
+</li>
+<li>
+<p><strong>現実的なデータを使用する</strong>: アプリケーションが JSON ペイロードを処理する場合は、テストでも現実的なペイロードサイズと構造を使用してください。</p>
+</li>
+<li>
+<p><strong>エラーパスを含める</strong>: アプリケーションがバリデーションエラーやリトライを処理する場合は、それらのパスをトリガーするテストを含めてください。</p>
+</li>
+<li>
+<p><strong>コールドパスを避ける</strong>: パフォーマンスが重要でない限り、滅多に使用されない管理エンドポイントやデバッグ機能にテスト時間を費やさないでください。</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>インストルメントされたバイナリーは通常のネイティブイメージよりも低速 (通常 2 〜 3 倍) なため、テストスイートは重要な部分に集中させてください。網羅的なカバレッジは必要ありません。必要なのは本番環境の振る舞いを代表するカバレッジです。また、プロファイリングには本番環境よりも小さなデータサイズを使用することもできます。コンパイラーが主に気にするのは、流れるデータの量ではなく、どのコードパスが頻繁に実行されるかだからです。</p>
+</div>
+<div class="paragraph">
+<p>設定した <code>quarkus.native.additional-build-args</code> は、インストルメントされたビルドと最適化された native-image ビルドの両方に適用されるため、カスタムリソース設定、シリアライゼーション設定、またはその他の <code>native-image</code> フラグは自動的に引き継がれます。</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_how_it_works_internally">内部の仕組み</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>実装は、Project Leyden の AOT サポートに使用したものと同じパターンに従っています。<code>quarkus.native.pgo.enabled=true</code> が設定されている場合、以下のようになります。</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><strong>インストルメントされたビルド</strong>: ビルドは <code>native-image</code> の引数に <code>--pgo-instrument</code> を追加し、再ビルドフェーズのために完全な引数リストを保存します。</p>
+</li>
+<li>
+<p><strong>トレーニング実行</strong>: テストフレームワークは、インストルメントされたバイナリーの起動時に <code>-XX:ProfilesDumpFile=default.iprof</code> を追加し、プロファイルの書き込み先を指示します。</p>
+</li>
+<li>
+<p><strong>テスト後の再ビルド</strong>: 統合テストの完了後、Maven の <code>build-enhanced-artifact</code> ゴールが <code>default.iprof</code> を検出し、<code>--pgo-instrument</code> の代わりに <code>--pgo=default.iprof</code> を指定して 2 回目の <code>native-image</code> ビルドをトリガーします。</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>再ビルドでは最初のビルドとまったく同じ引数が使用され、一貫性が保たれます。これは、PGO がカスタムリソース設定、リフレクション設定、追加のビルド引数など、すべてのネイティブイメージ設定で動作することを意味します。PGO レイヤーは他のすべての設定から独立しています。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_performance_impact">パフォーマンスへの影響</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>実際の改善具合は、アプリケーションとトレーニングワークロードの質に依存します。ホットループ、多態的なコールサイト、または複雑なコードパスを持つアプリケーションは、最も恩恵を受ける傾向があります。GraalVM チームは、独自のベンチマークにおいて <a href="https://www.graalvm.org/latest/reference-manual/native-image/guides/optimize-native-executable-with-pgo/">大幅な改善を記録</a> しています。</p>
+</div>
+<div class="paragraph">
+<p>インストルメントされたバイナリーは通常のネイティブイメージよりも大きく低速ですが、これはトレーニング実行中にのみ使用されます。最終的な最適化バイナリーは、通常のネイティブイメージと同じサイズになります。</p>
+</div>
+<div class="paragraph">
+<p>PGO は他のネイティブイメージの最適化を補完するものです。G1 GC (<code>-H:+UseG1GC</code>)、カスタムリソース設定、またはその他の native-image フラグと組み合わせることができます。ビルド時間のコストは約 2 倍になります (ネイティブイメージが 2 回ビルドされるため) が、これは 1 回限りのコストです。最適化されたバイナリーは、その全稼働期間を通じてより高速に動作します。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_container_images">コンテナイメージ</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>PGO で最適化されたネイティブイメージを (Leyden AOT コンテナーイメージと同様に) コンテナーイメージに自動的にパッケージ化することはまだサポートされていませんが、将来のリリースで追加する予定です。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_differences_from_project_leyden">Project Leyden との違い</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>PGO と Leyden はどちらもパフォーマンスを向上させるためにプロファイリングを使用しますが、解決する問題が異なります。</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>PGO</strong> はネイティブイメージを対象としています。観察された実行時の振る舞いに基づいて、より最適化されたマシンコードを生成する (より適切なインライン化の決定、改善されたコードレイアウト、より積極的な非仮想化など) ことにより、スループットを向上させます。</p>
+</li>
+<li>
+<p><strong>Project Leyden</strong> は JVM を対象としています。トレーニング実行時のクラスロード、リンク、JIT コンパイルの作業をキャッシュすることで、後続の起動時にそれらのウォームアップコストをスキップし、JVM が最大スループットに早く到達できるようにすることなどを目的としています。</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>どちらの技術も、統合テストをトレーニングワークロードとして使用し、どちらも単一のフラグで有効にできます。</p>
+</div>
+<div class="paragraph">
+<p>ネイティブイメージをデプロイする場合は PGO (<code>-Dquarkus.native.pgo.enabled=true</code>) を使用してください。JVM 上にデプロイする場合は AOT (つまり Leyden、 <code>-Dquarkus.package.jar.aot.enabled=true</code>) を使用してください。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_troubleshooting">トラブルシューティング</h2>
+<div class="sectionbody">
+<div class="sect2">
+<h3 id="_profile_not_generated">プロファイルが生成されない場合</h3>
+<div class="paragraph">
+<p>プロファイルデータは、インストルメントされたバイナリーが正常に終了したときに書き込まれます。最適化ビルドが行われない場合は、以下を確認してください。</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>テスト実行後、<code>target/</code> に <code>default.iprof</code> が存在するか</p>
+</li>
+<li>
+<p>テストが実際にアプリケーションを起動しているか (テストログを確認してください)</p>
+</li>
+<li>
+<p>インストルメントされたバイナリーが正常に終了したか (クラッシュや <code>SIGKILL</code> はプロファイルの書き込みを妨げます)</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>詳細なログを有効にして何が起きているかを確認します。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">quarkus.log.category."io.quarkus.deployment.pkg".level=DEBUG</code></pre>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_build_fails_with_pgo_requires_oracle_graalvm">ビルドが "PGO requires Oracle GraalVM" で失敗する場合</h3>
+<div class="paragraph">
+<p>PGO をサポートしていない GraalVM ディストリビューションを使用しています。Oracle GraalVM を <a href="https://www.oracle.com/java/technologies/downloads/#graalvmjava25">oracle.com</a> からダウンロードするか、SDKMAN を使用してください。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">sdk install java 25-graal
+sdk use java 25-graal</code></pre>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_optimized_binary_is_slower">最適化されたバイナリーの方が低速な場合</h3>
+<div class="paragraph">
+<p>これは通常、トレーニングワークロードが本番環境の振る舞いと一致していないことを意味します。<code>@QuarkusIntegrationTest</code> テストを見直してください。</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>本番環境と同じエンドポイントを実行していますか。</p>
+</li>
+<li>
+<p>現実的なデータのサイズとパターンを使用していますか。</p>
+</li>
+<li>
+<p>意味のあるプロファイルを収集するのに十分な時間実行されていますか。</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>インストルメントされたバイナリーが有用なデータを収集するには、少なくとも数秒間の実行時間が必要です。テストが数ミリ秒で完了してしまうと、プロファイルはまばらなものになります。</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_conclusion">まとめ</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Profile-Guided Optimization は、実績のあるコンパイラー技術を Quarkus ネイティブイメージにもたらします。この統合は意識せずに使えるように設計されています。1 つのフラグを有効にするだけで、既存の統合テストが自動的にプロファイリングを駆動します。ビルド時間が長くなるというコストはありますが、パフォーマンスが重要となる本番環境へのデプロイにおいては、十分に価値のあるトレードオフです。</p>
+</div>
+<div class="paragraph">
+<p>PGO サポートにおける協力について、Oracle の GraalVM チームに感謝いたします。今後も GraalVM の PGO 開発を注視し、新しい機能が利用可能になるにつれて統合を改善していく予定です。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_come_join_us">参加のお誘い</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>私達は皆様からのフィードバックに重きを置いています。バグ報告、改善要望を是非お願いします。一緒に素晴らしいものを作り上げていきましょう!</p>
+</div>
+<div class="paragraph">
+<p>Quarkusユーザーの場合でも、単に興味を持っているだけの場合でも、恥ずかしがらずにコミュニティに参加して下さい!:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><a href="https://github.com/quarkusio/quarkus/issues">GitHub</a> でフィードバック</p>
+</li>
+<li>
+<p>コードを作成し、 <a href="https://github.com/quarkusio/quarkus/pulls">プルリクエスト</a> を送信</p>
+</li>
+<li>
+<p><a href="https://quarkusio.zulipchat.com/">Zulip</a> や <a href="https://groups.google.com/d/forum/quarkus-dev">メーリングリスト</a> でディスカッションに参加</p>
+</li>
+<li>
+<p><a href="https://stackoverflow.com/questions/tagged/quarkus">Stack Overflow</a> で質問</p>
+</li>
+</ul>
+</div>
+</div>
+</div>                    </div>
+                    <div class="width-12-12"><div class="share-page">
+  <a class="share-linkedin" href="https://www.linkedin.com/shareArticle?mini=true&url=https://quarkus.io/blog/native-pgo/&title=Profile-Guided%20Optimization%20for%20Quarkus%20Native%20Images" rel="nofollow" target="_blank" title="Share on LinkedIn">
+    <i class="fa-brands fa-linkedin fa-xl"></i>
+  </a>
+  <a class="share-x" href="https://x.com/intent/tweet?text=Profile-Guided%20Optimization%20for%20Quarkus%20Native%20Images&url=https://quarkus.io/blog/native-pgo/&via=quarkusio&related=quarkusio" rel="nofollow" target="_blank" title="Share on X">
+    <i class="fa-brands fa-square-x-twitter fa-xl"></i>
+  </a>
+  <a class="share-facebook" href="https://facebook.com/sharer.php?u=https://quarkus.io/blog/native-pgo/" rel="nofollow" target="_blank" title="Share on Facebook">
+    <i class="fa-brands fa-square-facebook fa-xl"></i>
+  </a>
+  <a class="share-reddit" href="http://www.reddit.com/submit?url=https://quarkus.io/blog/native-pgo/" onclick="window.open(this.href, 'pop-up', 'left=20,top=20,width=900,height=500,toolbar=1,resizable=0'); return false;" title="Share on Reddit" >
+    <i class="fa-brands fa-square-reddit fa-xl"></i>
+  </a>
+  <a class="share-email" href="mailto:?subject=Profile-Guided%20Optimization%20for%20Quarkus%20Native%20Images&amp;body=Profile-Guided%20Optimization%20for%20Quarkus%20Native%20Images%20https://quarkus.io/blog/native-pgo/" title="Share via Email" >
+    <i class="fa-solid fa-envelope fa-xl"></i>
+  </a>
+</div>
+</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="post-page grid-wrapper">
+    <div class="width-8-12 width-12-12-m doc-content">
+        <script src="https://giscus.app/client.js"
+                data-repo="quarkusio/quarkus"
+                data-repo-id="MDEwOlJlcG9zaXRvcnkxMzk5MTQ5MzI="
+                data-category="Quarkus Blog/Website"
+                data-category-id="DIC_kwDOCFbutM4CAFFV"
+                data-mapping="og:title"
+                data-reactions-enabled="1"
+                data-emit-metadata="0"
+                data-theme="preferred_color_scheme"
+                data-lang="en"
+                crossorigin="anonymous"
+                async>
+        </script>
+    </div>
+</div>
+
+
+
+
+
+
+
+
+
+</div>
+
+<div class="content project-footer">
+  <div class="footer-section">
+    <div class="logo-wrapper">
+      <a href="/"><img loading="lazy" src="/assets/images/quarkus_logo_horizontal_rgb_reverse.svg" class="project-logo" title="Quarkus" alt="Quarkus"></a>
+    </div>
+  </div>
+  <div class="grid-wrapper">
+    <p class="grid__item width-3-12">Quarkus is open. All dependencies of this project are available under the <a href='https://www.apache.org/licenses/LICENSE-2.0' target='_blank'>Apache Software License 2.0</a> or compatible license. <i class='fab fa-creative-commons'></i><i class='fab fa-creative-commons-by'></i> <a href='https://creativecommons.org/licenses/by/3.0/' target='_blank'>CC by 3.0</a><br /><br />This website was built with <a href='https://iamroq.dev/' target='_blank'>Roq</a> on Quarkus, is hosted on <a href='https://pages.github.com/' target='_blank'>GitHub Pages</a> and is completely open source. If you want to make it better, <a href='https://github.com/quarkusio/quarkusio.github.io' target='_blank'>fork the website</a> and show us what you’ve got.</p>
+
+      <div class="width-1-12 project-links">
+        <span>ナビゲーション</span>
+        <ul class="footer-links">
+            <li><a href="/" target="_blank">ホーム</a></li>
+            <li><a href="/about" target="_blank">Quarkusについて</a></li>
+            <li><a href="/blog" target="_blank">ブログ</a></li>
+            <li><a href="/insights" target="_blank">ポッドキャスト</a></li>
+            <li><a href="/events" target="_blank">イベント</a></li>
+            <li><a href="/newsletter" target="_blank">ニュースレター</a></li>
+            <li><a href="/userstories" target="_blank">ユーザーストーリー</a></li>
+            <li><a href="https://github.com/orgs/quarkusio/projects/13/views/1" target="_blank">ロードマップ</a></li>
+            <li><a href="/releases" target="_blank">Releases</a></li>
+            <li><a href="/security" target="_blank">セキュリティ&nbsp;ポリシー</a></li>
+            <li><a href="/usage" target="_blank">使用方法</a></li>
+            <li><a href="/brand" target="_blank">ブランド</a></li>
+            <li><a href="/desktopwallpapers" target="_blank">壁紙</a></li>
+            <li><a href="https://www.redhat.com/en/about/privacy-policy" target="_blank">プライバシーポリシー</a></li>
+            <li><a href="/sitemap" target="_blank">Sitemap</a></li>
+        </ul>
+      </div>
+      <div class="width-1-12 project-links">
+        <span>フォローする</span>
+        <ul class="footer-links">
+            <li><a href="https://x.com/quarkusio" target="_blank">X</a></li>
+            <li><a href="https://bsky.app/profile/quarkus.io" target="_blank">Bluesky</a></li>
+            <li><a rel="me" href="https://fosstodon.org/@quarkusio" target="_blank">Mastodon</a></li>
+            <li><a href="https://www.threads.com/@quarkusio" target="_blank">Threads</a></li>
+            <li><a href="https://www.facebook.com/quarkusio" target="_blank">Facebook</a></li>
+            <li><a href="https://www.linkedin.com/company/quarkusio/" target="_blank">Linkedin</a></li>
+            <li><a href="https://www.youtube.com/channel/UCaW8QG_QoIk_FnjLgr5eOqg" target="_blank">Youtube</a></li>
+            <li><a href="https://www.tiktok.com/@quarkusio" target="_blank">TikTok</a></li>
+            <li><a href="https://www.instagram.com/quarkusio" target="_blank">Instagram</a></li>
+            <li><a href="https://github.com/quarkusio" target="_blank">GitHub</a></li>
+        </ul>
+      </div>
+      <div class="width-2-12 project-links">
+        <span>ヘルプ</span>
+        <ul class="footer-links">
+            <li><a href="/support" target="_blank">サポート</a></li>
+            <li><a href="/guides" target="_blank">ガイド</a></li>
+            <li><a href="/faq" target="_blank">FAQ</a></li>
+            <li><a href="/get-started" target="_blank">入門</a></li>
+            <li><a href="https://stackoverflow.com/questions/tagged/quarkus" target="_blank">Stack Overflow</a></li>
+            <li><a href="https://github.com/quarkusio/quarkus/discussions" target="_blank">ディスカッション</a></li>
+            <li><a href="https://groups.google.com/forum/#!forum/quarkus-dev" target="_blank">開発メーリングリスト</a></li>
+            <li><a href="https://stats.uptimerobot.com/ze1PfweT2p" target="_blank">Quarkus サービスステータス</a></li>
+        </ul>
+      </div>
+      <div class="width-1-12 project-links">
+        <span>言語</span>
+        <ul class="footer-links">
+            <li><a href=" https://quarkus.io/ " target="_blank">English</a></li>
+            <li><a href="https://pt.quarkus.io/" target="_blank">ポルトガル語 &nbsp;(ブラジル)</a></li>
+            <li><a href=" https://es.quarkus.io/ " target="_blank">Español</a></li>
+            <li><a href="https://cn.quarkus.io/" target="_blank">简体中文</a></li>
+            <li><a href=" https://ja.quarkus.io/ " target="_blank">日本語</a></li>
+        </ul>
+      </div>
+
+      <div class="width-4-12 more-links">
+        <span>Quarkusはコミュニティプロジェクトで構成されています</span>
+        <ul class="footer-links">
+            <li><a href="https://vertx.io/" target="_blank">Eclipse Vert.x</a></li>
+            <li><a href="https://smallrye.io" target="_blank">SmallRye</a></li>
+            <li><a href="https://hibernate.org" target="_blank">Hibernate ORM</a></li>
+            <li><a href="https://netty.io" target="_blank">Netty</a></li>
+            <li><a href="https://resteasy.github.io" target="_blank">RESTEasy</a></li>
+            <li><a href="https://camel.apache.org" target="_blank">Apache Camel</a></li>
+            <li><a href="https://microprofile.io" target="_blank">Eclipse MicroProfile</a></li>
+            <li><a href="https://code.quarkus.io/" target="_blank">その他多数...</a></li>
+        </ul>
+      </div>
+  </div>
+</div>
+<div class="content cf-footer">
+  <div class="flexcontainer">
+    <div class="cf-logo">
+      <a class="cf-logo" href="https://www.commonhaus.org/" target="_blank"><img loading="lazy" src="https://raw.githubusercontent.com/commonhaus/artwork/main/foundation/brand/svg/CF_logo_horizontal_single_reverse.svg" alt="Commonhaus Foundation logo"/></a>
+    </div>
+    <div class="license">
+      Copyright © <a href="/">Quarkus</a>. All rights reserved. For details on our trademarks, please visit our <a href="https://www.commonhaus.org/policies/trademark-policy/">Trademark Policy</a> and <a href="https://www.commonhaus.org/trademarks/">Trademark List</a>. Trademarks of third parties are owned by their respective holders and their mention here does not suggest any endorsement or association.
+    </div>
+  </div>
+</div>
+
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/2.1.4/jquery.min.js" integrity="sha384-8gBf6Y4YYq7Jx97PIqmTwLPin4hxIzQw5aDmUg/DDhul9fFpbbLcLh3nTIIDJKhx" crossorigin="anonymous"></script>
+<script type="text/javascript" src="/assets/javascript/mobile-nav.js"></script>
+<script type="text/javascript" src="/assets/javascript/scroll-down.js"></script>
+<script src="/guides/javascript/config.js" type="text/javascript"></script>
+<script src="/assets/javascript/guides-version-dropdown.js" type="text/javascript"></script>
+<script src="/assets/javascript/guide-nav-drawer.js" type="text/javascript"></script>
+<script src="/assets/javascript/guide-toc-scroll.js" type="text/javascript"></script>
+<script src="/assets/javascript/back-to-top.js" type="text/javascript"></script>
+<script src="/assets/javascript/clipboard.min.js" type="text/javascript"></script>
+<script src="/assets/javascript/copy.js" type="text/javascript"></script>
+<script src="/assets/javascript/asciidoc-tabs.js" type="text/javascript"></script>
+<script src="/assets/javascript/future-date.js" type="text/javascript"></script>
+<script src="/assets/javascript/randomize.js" type="text/javascript"></script>
+<script src="/assets/javascript/time.js" type="text/javascript"></script>
+</body>
+
+</html>
