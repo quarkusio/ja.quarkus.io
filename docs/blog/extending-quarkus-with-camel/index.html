@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+
+
+
+    <title>Extending Your Quarkus Application with Apache Camel - Quarkus</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="
+  connect-src 'self' https://analytics.ossupstream.org/ https://search.quarkus.io https://ajax.googleapis.com;
+  script-src 'self' 'unsafe-inline' 'unsafe-eval'
+      
+      https://app.requestly.io/
+      jsonip.com
+      https://ajax.googleapis.com
+      https://use.fontawesome.com
+      http://www.youtube.com
+      https://giscus.app
+      https://analytics.ossupstream.org/
+      https://app.mailjet.com;
+
+  style-src 'self' https://fonts.googleapis.com https://use.fontawesome.com;
+  img-src 'self' * data:;
+  media-src 'self';
+  frame-src https://www.youtube.com https://player.restream.io https://app.mailjet.com http://xy0p2.mjt.lu https://mj.quarkus.io https://giscus.app;
+  base-uri 'none';
+  object-src 'none';
+  form-action 'none';
+  font-src 'self' https://use.fontawesome.com https://fonts.gstatic.com;" />
+    <script src="/assets/javascript/highlight.pack.js" type="text/javascript"></script>
+    <meta name="description" content="A practical guide showing how to extend an existing Quarkus REST app with Camel for Kafka events, HTTP service calls with retries, and file ingestion.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@QuarkusIO">
+    <meta name="twitter:creator" content="@QuarkusIO">
+    <meta property="og:url" content="https://quarkus.io/blog/extending-quarkus-with-camel/" />
+    <meta property="og:title" content="Extending Your Quarkus Application with Apache Camel" />
+    <meta property="og:description" content="A practical guide showing how to extend an existing Quarkus REST app with Camel for Kafka events, HTTP service calls with retries, and file ingestion." />
+    <meta property="og:image" content="https://quarkus.io/assets/images/quarkus_card.png" />
+    <link rel="canonical" href="https://quarkus.io/blog/extending-quarkus-with-camel/">
+    <link rel="shortcut icon" type="image/png" href="/favicon.ico" >
+    <link rel="stylesheet" href="/guides/stylesheet/config.css" />
+    <script type="module" src="/static/bundle/app-UNQQD6ED.js"></script>
+      <link rel="stylesheet" href="/static/bundle/app-VY37EJVP.css" />
+    <link rel="stylesheet" href="https://use.fontawesome.com/releases/v6.5.2/css/all.css" crossorigin="anonymous">
+    <link rel="alternate" type="application/rss+xml"  href="/feed.xml" title="Quarkus - Supersonic Subatomic Java">
+
+  <!-- SEO ALTERNATES -->
+  <link rel="alternate" type="text/markdown" href="https://quarkus.io/blog/extending-quarkus-with-camel/index.md" />
+    <script src="/assets/javascript/hl.js" type="text/javascript"></script>
+    <link rel="alternate" hreflang="x-default" href="https://quarkus.io/" />
+    <script src="/assets/javascript/tracking.js"></script>
+    <script src="/assets/javascript/colormode.js" type="text/javascript"></script>
+
+</head>
+
+<body class="post">
+
+<div class="nav-wrapper">
+  <div class="grid-wrapper">
+    <div class="width-12-12">
+      <input type="checkbox" id="checkbox" />
+      <nav id="main-nav" class="main-nav">
+        <div class="logo-wrapper">
+           <a href="/"><img src="/assets/images/quarkus_logo_horizontal_rgb_600px_reverse.webp" class="project-logo" title="Quarkus" alt="Quarkus"></a>
+        </div>
+    <label class="nav-toggle" for="checkbox"> <i class="fa fa-bars"></i>
+</label>
+    <ul id="menu" class="menu">
+      <li class="dropdown">
+        <span>Why<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/about" class="">QUARKUS とは?</a></li>
+          <li><a href="/developer-joy" class="">開発者の喜び</a></li>
+          <li><a href="/performance" class="">パフォーマンス</a></li>
+          <li><a href="/kubernetes-native" class="">KUBERNETES ネイティブ</a></li>
+          <li><a href="/standards" class="">標準</a></li>
+          <li><a href="/versatility" class="">多用性</a></li>
+          <li><a href="/container-first" class="">コンテナーファースト</a></li>
+          <li class="tertiarydropdown">
+            <span>SPRING をお使いですか?<i class="fas fa-chevron-down"></i></span>
+            <ul class="tertiarymenu">
+              <li><a href="/spring" class="">SPRING オーバービュー</a></li>
+              <li><a href="/spring/migrate/" class="">QUARKUS への移行</a></li>
+            </ul>
+          </li>
+          <li class="tertiarydropdown">
+            <span>AI<i class="fas fa-chevron-down"></i></span>
+            <ul class="tertiarymenu">
+              <li><a href="/ai" class="">AI オーバービュー</a></li>
+              <li><a href="/java-for-ai" class="">AI のための JAVA</a></li>
+              <li><a href="/quarkus-for-ai" class="">なぜ AI に QUARKUS か</a></li>
+              <li><a href="/ai-blueprints" class="">AI ブループリント</a></li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+      <li class="dropdown">
+        <span>Learn<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/get-started" class="">はじめる</a></li>
+          <li><a href="/guides" class="">ドキュメント</a></li>
+          <li><a href="/releases/" class="">リリース</a></li>
+          
+          <!-- Note that quarkus.io is hardcoded here, because the almanac is served from quarkusio/almanac, not by this site (nor by its pt, es, cn and ja sites) -->
+<li><a href="https://quarkus.io/almanac/" class="">リリース年鑑</a></li>
+          <li><a href="/userstories/" class="">ユーザーストーリー</a></li>  
+          <li><a href="/qtips" class="">"Q" TIP ビデオ</a></li>          
+          <li><a href="/books" class="">書籍</a></li>
+          <li><a href="/workshops" class="">ワークショップ</a></li>
+          </ul>
+      </li>
+      <li class="dropdown">
+        <span>Extensions<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          
+          <!-- Note that quarkus.io is hardcoded here, because it is the only url which supports extensions -->
+<li><a href="https://quarkus.io/extensions/" class="">エクステンションを探す</a></li>
+          <li><a href="/faq/#what-is-a-quarkus-extension" class="">エクステンションを使う</a></li>
+          <li><a href="/guides/writing-extensions" class="">エクステンションを作る</a></li>
+          <li><a href="https://hub.quarkiverse.io" class="">エクステンションを共有する</a></li>
+        </ul>
+      </li>
+      <li class="dropdown">
+        <span>Community<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/support/" class="">サポート</a></li>
+          <li><a href="/blog" class="active">ブログ</a></li>
+          <li><a href="/discussion" class="">ディスカッション</a></li>
+          <li><a href="/working-groups" class="">ワーキンググループ</a></li>
+          <li><a href="/insights" class="">ポッドキャスト</a></li>
+          <li><a href="/events" class="">イベント</a></li>
+          <li><a href="/newsletter" class="">ニュースレター</a></li>
+          <li><a href="https://github.com/orgs/quarkusio/projects/13/views/1" class="">ロードマップ</a></li>
+          <li><a href="/benefactors" class="">ベネファクター</a></li>
+          </ul>
+      </li>
+      <li>
+        <a href="https://code.quarkus.io" class="button-cta secondary
+white">コーディングを始める</a>
+      </li>
+      <li class="dropdown">
+        <span><i class="fas fa-globe langicon"></i><i class="fas
+fa-chevron-down"></i></span>
+        <ul class="submenu">
+          <li><a href="https://quarkus.io/blog/extending-quarkus-with-camel/" >公式 (英語)</a></li>
+          <li><a href="https://pt.quarkus.io/blog/extending-quarkus-with-camel/">PORTUGUÊS (BR)</a></li>
+          <li><a href="https://es.quarkus.io/blog/extending-quarkus-with-camel/">ESPAÑOL</a></li>
+          <li><a href="https://cn.quarkus.io/blog/extending-quarkus-with-camel/">简体中文</a></li>
+          <li><a href="https://ja.quarkus.io/blog/extending-quarkus-with-camel/">日本語</a></li>
+          </ul>
+      </li>
+      <li>
+        <button type="button" class="modeswitcher" id='theme-toggle'><i class="fas
+fa-sun" aria-hidden="true"></i><i class="fas fa-moon"
+aria-hidden="true"></i><i class="fas fa-cog"
+aria-hidden="true"></i></button>
+      </li>
+    </ul>
+      </nav>
+    </div>
+  </div>
+</div>
+<div class="content">
+<div class="full-width-breadcrumb-bg align-self">
+    <div class="width-12-12">
+        <p class="returnlink"><a href="/blog">Blog</a> <i class="fas fa-chevron-right"></i> Extending Your Quarkus Application with Apache Camel</p>
+    </div>
+</div>
+
+<div class="post-page grid-wrapper">
+    <div class="width-8-12 width-12-12-m doc-content">
+        <div class="grid-wrapper">
+            <div class="width-12-12">
+                <div class="post-date">
+                    October 23, 2026
+                    <span class="tags"><a href="/blog/tag/camel">#camel</a><a href="/blog/tag/kafka">#kafka</a><a href="/blog/tag/http">#http</a><a href="/blog/tag/extension">#extension</a></span>
+                </div>
+                <h1 class="post-title">Extending Your Quarkus Application with Apache Camel</h1>
+                <div class="grid-wrapper">
+                    <div class="width-12-12 byline-wrapper">
+                        <div class="byline">
+                            
+                            <img class="headshot" src="https://www.gravatar.com/avatar/69765e4979a778672793511b40fe7f17" alt="Gaelle Fournier avatar">
+                            <a href="/author/gansheer">Gaelle Fournier</a>
+                        </div>
+                    </div>
+                    <div class="width-12-12">
+<div class="sect1">
+<h2 id="_introduction">はじめに</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>REST エンドポイント、サービス層、データベースを備えた、標準的な Quarkus アプリケーションを構築したとします。そこに新しい要件が追加されました。「注文が行われたら、分析チームが追跡できるように Kafka にイベントを送信すること。」1週間後、さらに別の要件が。「パートナーのロイヤルティーシステムの REST API にも通知し、相手の API がダウンしている場合も適切に処理できるようにすること。」そしてまた一つ。「パートナーが CSV 形式の注文ファイルを送り始めることになった。」&#8230;&#8203;</p>
+</div>
+<div class="paragraph">
+<p>これらの要件はいずれもインテグレーションタスクであり、Quarkus はすでにそのすべてのためのビルディングブロックを提供しています。Kafka 用の Reactive Messaging、ロイヤルティー API 用のフォルトトレランスを備えた REST クライアント、ファイルポーリング用のスケジュール済みジョブなどです。</p>
+</div>
+<div class="paragraph">
+<p>しかし、これら 3 つすべてを Apache Camel に任せることもできます。Camel なら、これらを単一のモデルでカバーできます。バックオフ付きのリトライ、エラーポリシー、JSON と CSV の変換、処理済みのファイルを移動させるファイルポーリングなど、これらはすべてルート上で一行ずつ宣言する組み込みのステップであり、どのシステムと通信する場合でも同じ語彙を使用できます。</p>
+</div>
+<div class="paragraph">
+<p>そして、それはすでに作成済みのアプリケーション内で動作します。 <a href="https://camel.apache.org/camel-quarkus/next/">Camel Quarkus</a> は、300 以上の Camel <a href="https://camel.apache.org/components/next/">コンポーネント</a> を Quarkus エクステンションとしてパッケージ化しており、他の CDI Bean と同じように自然に使用できます。</p>
+</div>
+<div class="paragraph">
+<p>この投稿では、動作中の Quarkus REST アプリケーションから始めて、Camel を使用して 3 つのインテグレーション機能を段階的に拡張していきます。既存のコードのどこが変更され、どこがそのまま残るかを正確に確認できます。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_the_starting_point">出発点</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>ここから始めます。シンプルな注文管理 REST API です。</p>
+</div>
+<div class="imageblock text-center">
+<div class="content">
+<img src="01-starting-point.svg" alt="Simple order management REST API">
+</div>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">@Path("/api/orders")
+@Produces(MediaType.APPLICATION_JSON)
+@Consumes(MediaType.APPLICATION_JSON)
+public class OrderResource {
+
+    @Inject
+    OrderRepository repository;
+
+    @GET
+    public List&lt;Order&gt; list() {
+        return repository.listAll();
+    }
+
+    @POST
+    public Response create(Order order) {
+        repository.add(order);
+        return Response.status(Response.Status.CREATED).entity(order).build();
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code>Order</code> は 4 つのフィールド (<code>id</code>, <code>customer</code>, <code>type</code>, <code>amount</code>)、引数なしのコンストラクター、および全引数付きのコンストラクターを持つ POJO です。 <code>OrderRepository</code> は、注文をメモリー内に保存する <code>@ApplicationScoped</code> な CDI Bean です。</p>
+</div>
+<div class="paragraph">
+<p>起動して、動作することを確認してください。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-shell hljs" data-lang="shell">mvn quarkus:dev</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-shell hljs" data-lang="shell"># Create an order
+curl -s -X POST http://localhost:8080/api/orders \
+  -H 'Content-Type: application/json' \
+  -d '{"id":"ORD-001","customer":"Acme Corp","type":"priority","amount":1500.00}'
+
+# List orders
+curl -s http://localhost:8080/api/orders</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>次のような結果が得られるはずです。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json hljs" data-lang="json">[
+    {
+        "id": "ORD-001",
+        "customer": "Acme Corp",
+        "type": "priority",
+        "amount": 1500.0
+    }
+]</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>では、これを拡張していきましょう。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_adding_camel_to_the_project">プロジェクトへの Camel の追加</h2>
+<div class="sectionbody">
+<div class="imageblock text-center">
+<div class="content">
+<img src="camel-quarkus.webp" alt="Camel Quarkus" width="50%">
+</div>
+</div>
+<div class="paragraph">
+<p>必要となる Camel Quarkus エクステンションを追加します。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-shell hljs" data-lang="shell">quarkus ext add camel-quarkus-kafka camel-quarkus-jackson \
+    camel-quarkus-http camel-quarkus-file camel-quarkus-bean \
+    camel-quarkus-direct camel-quarkus-csv</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><a href="https://quarkus.io/guides/cli-tooling">Quarkus CLI</a> がない場合は、 <code>pom.xml</code> に直接追加できます。</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>バージョンを管理するために、 <code>&lt;dependencyManagement&gt;</code> に <code>quarkus-camel-bom</code> を追加します。</p>
+</li>
+</ul>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-xml hljs" data-lang="xml">&lt;dependencyManagement&gt;
+...
+  &lt;dependency&gt;
+      &lt;groupId&gt;io.quarkus.platform&lt;/groupId&gt;
+      &lt;artifactId&gt;quarkus-camel-bom&lt;/artifactId&gt;
+      &lt;version&gt;${quarkus.platform.version}&lt;/version&gt;
+      &lt;type&gt;pom&lt;/type&gt;
+      &lt;scope&gt;import&lt;/scope&gt;
+  &lt;/dependency&gt;
+...
+&lt;/dependencyManagement&gt;</code></pre>
+</div>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>依存関係を追加します。</p>
+</li>
+</ul>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-xml hljs" data-lang="xml">  &lt;dependency&gt;
+      &lt;groupId&gt;org.apache.camel.quarkus&lt;/groupId&gt;
+      &lt;artifactId&gt;camel-quarkus-direct&lt;/artifactId&gt;
+  &lt;/dependency&gt;
+  &lt;dependency&gt;
+      &lt;groupId&gt;org.apache.camel.quarkus&lt;/groupId&gt;
+      &lt;artifactId&gt;camel-quarkus-bean&lt;/artifactId&gt;
+  &lt;/dependency&gt;
+  &lt;dependency&gt;
+      &lt;groupId&gt;org.apache.camel.quarkus&lt;/groupId&gt;
+      &lt;artifactId&gt;camel-quarkus-file&lt;/artifactId&gt;
+  &lt;/dependency&gt;
+  &lt;dependency&gt;
+      &lt;groupId&gt;org.apache.camel.quarkus&lt;/groupId&gt;
+      &lt;artifactId&gt;camel-quarkus-kafka&lt;/artifactId&gt;
+  &lt;/dependency&gt;
+  &lt;dependency&gt;
+      &lt;groupId&gt;org.apache.camel.quarkus&lt;/groupId&gt;
+      &lt;artifactId&gt;camel-quarkus-http&lt;/artifactId&gt;
+  &lt;/dependency&gt;
+  &lt;dependency&gt;
+      &lt;groupId&gt;org.apache.camel.quarkus&lt;/groupId&gt;
+      &lt;artifactId&gt;camel-quarkus-jackson&lt;/artifactId&gt;
+  &lt;/dependency&gt;
+  &lt;dependency&gt;
+      &lt;groupId&gt;org.apache.camel.quarkus&lt;/groupId&gt;
+      &lt;artifactId&gt;camel-quarkus-csv&lt;/artifactId&gt;
+  &lt;/dependency&gt;</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Podman または Docker が動作していれば、Quarkus Dev Services が自動的に Kafka ブローカーを起動します。Camel Quarkus エクステンションは他の Quarkus エクステンションと同様に構築されているため、開発モード、Dev Services、設定、ネイティブイメージのすべてが、期待通りに動作します。</p>
+</div>
+<div class="paragraph">
+<p>Camel のルートは、 <code>RouteBuilder</code> を継承した CDI Bean です。Quarkus は他の Bean と同様にこれらを検出します。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">@ApplicationScoped
+public class MyRoutes extends RouteBuilder {
+    @Override
+    public void configure() {
+        // routes go here
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>この時点では、既存のコードには何も変更がありません。REST エンドポイント、サービス、および Bean は影響を受けません。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_sending_order_events_to_kafka">Kafka への注文イベントの送信</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><strong>最初の要件:</strong> 注文が行われるたびに Kafka トピックにイベントをパブリッシュし、ダウンストリームシステム (分析、倉庫、通知など) がそれに反応できるようにします。</p>
+</div>
+<div class="imageblock text-center">
+<div class="content">
+<img src="02-kafka.svg" alt="Sending order events to Kafka">
+</div>
+</div>
+<div class="paragraph">
+<p>Camel を使用する場合、既存のコードへの変更は 2 行です。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">@Path("/api/orders")
+@Produces(MediaType.APPLICATION_JSON)
+@Consumes(MediaType.APPLICATION_JSON)
+public class OrderResource {
+
+    @Inject
+    OrderRepository repository;
+
+    @Inject
+    ProducerTemplate producerTemplate;
+
+    @GET
+    public List&lt;Order&gt; list() {
+        return repository.listAll();
+    }
+
+    @POST
+    public Response create(Order order) {
+        repository.add(order);
+        producerTemplate.sendBody("direct:order-placed", order);
+        return Response.status(Response.Status.CREATED).entity(order).build();
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code>ProducerTemplate</code> は、既存のコードから Camel のルートへの架け橋となるものです。Camel における「ルート ( <em>route</em> )」とは、処理パイプラインのことです。入力 (<code>direct:</code>, <code>kafka:</code>, <code>file:</code> などの URI) から始まり、一連のステップ (変換、フィルタリング、ロギング) を適用し、その結果を 1 つ以上の出力に送信します。これは、I/O と処理を 1 か所で繋ぎ合わせるメソッドチェーンのようなものだと考えてください。Camel Quarkus では、 <code>ProducerTemplate</code> は CDI Bean として自動的に利用可能です。単に <code>@Inject</code> するだけです。 <code>sendBody</code> の呼び出しにより、注文オブジェクトが Camel ルートの入り口である <code>direct:order-placed</code> エンドポイントに送られます。</p>
+</div>
+<div class="paragraph">
+<p>追加する必要がある Camel ルートは以下の通りです。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">@ApplicationScoped
+public class OrderEventRoute extends RouteBuilder {
+
+    @Override
+    public void configure() {
+        from("direct:order-placed")
+            .routeId("order-event")
+            .marshal().json()
+            .to("kafka:order-events")
+            .log("Order event sent to Kafka");
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>この Camel ルートは、注文の受信、JSON へのシリアライズ、Kafka への送信という 3 つのステップを実行します。</p>
+</div>
+<div class="paragraph">
+<p>そして、 <code>application.properties</code> に追加する Kafka の設定です。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">quarkus.kafka.devservices.provider=strimzi
+camel.component.kafka.brokers=${kafka.bootstrap.servers:localhost:9092}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Dev Services は起動したブローカーのアドレスを <code>kafka.bootstrap.servers</code> に注入し、 <code>camel.component.kafka.brokers</code> がそれを Camel Kafka コンポーネントに渡します。外部ブローカーに対しては <code>localhost:9092</code> にフォールバックします。</p>
+</div>
+<div class="paragraph">
+<p><strong>試してみましょう。</strong> 注文を作成し、コンソールを確認します。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-shell hljs" data-lang="shell">curl -s -X POST http://localhost:8080/api/orders \
+  -H 'Content-Type: application/json' \
+  -d '{"id":"ORD-002","customer":"Daily Planet","type":"standard","amount":250.00}'</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>ログの内容:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-none hljs">... OrderEventRoute ... Order event sent to Kafka</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>注文は永続化され、 <em>かつ</em> Kafka にパブリッシュされます。</p>
+</div>
+<div class="paragraph">
+<p><strong>使用したエクステンション:</strong> <code>camel-quarkus-kafka</code>, <code>camel-quarkus-jackson</code>, <code>camel-quarkus-direct</code></p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_notifying_the_loyalty_system">ロイヤルティーシステムへの通知</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><strong>2 番目の要件:</strong> 注文時に顧客がポイントを獲得できるように、パートナーのロイヤルティー API を HTTP 経由で呼び出します。パートナーの API は不安定なため、バックオフ付きのリトライを処理する必要があります。</p>
+</div>
+<div class="imageblock text-center">
+<div class="content">
+<img src="03-loyalty.svg" alt="Notifying the loyalty system">
+</div>
+</div>
+<div class="paragraph">
+<p>注文イベントの Camel ルートはすでに Kafka のステップを処理しています。そこにロイヤルティー通知を追加しましょう。同じルートに 3 行追加し、エラーポリシーを定義します。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">@ApplicationScoped
+public class OrderEventRoute extends RouteBuilder {
+
+    @ConfigProperty(name = "loyalty.api.url")
+    String loyaltyApiUrl;
+
+    @Override
+    public void configure() {
+        onException(Exception.class)
+            .maximumRedeliveries(3)
+            .redeliveryDelay(1000)
+            .useExponentialBackOff()
+            .backOffMultiplier(2)
+            .handled(true)
+            .log(LoggingLevel.ERROR,
+                    "Order event processing failed: ${exception.message}");
+
+        from("direct:order-placed")
+            .routeId("order-event")
+            .marshal().json()
+            .to("kafka:order-events")
+            .log("Order event sent to Kafka")
+            .setHeader("Content-Type", constant("application/json"))
+            .to("http://" + loyaltyApiUrl + "/api/loyalty/notify")
+            .log("Loyalty service notified");
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>メッセージのボディは Kafka 用に <code>marshal().json()</code> で生成された JSON のままなので、 <code>setHeader</code> を使って、パートナー API への送信リクエストを <code>application.json</code> としてタグ付けします。</p>
+</div>
+<div class="paragraph">
+<p><code>onException</code> ブロックは、失敗したステップを指数バックオフ (1秒、2秒、4秒) で最大 3 回リトライします。ロイヤルティー API が 500 を返したり接続がタイムアウトしたりした場合、Camel は自動的にリトライします。 <code>handled(true)</code> は、すべての試行が失敗した場合、エラーをログに記録してルートを続行することを意味します。注文は Camel 呼び出しの前にすでに正常に保存されているため、安全です。このポリシーは、HTTP 呼び出しだけでなく、Kafka への送信を含むルート内のすべてのステップをカバーすることに注意してください。</p>
+</div>
+<div class="paragraph">
+<p>このルートは、 <code>@ConfigProperty</code> を使用して設定からパートナーのホストを注入します。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties"># Loyalty API (mock endpoint running inside this app)
+loyalty.api.url=localhost:${quarkus.http.port}</code></pre>
+</div>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+The companion project includes a <code>MockLoyaltyResource</code> that simulates the partner API inside the same application, and <code>loyalty.api.url</code> points at it by default. In a real deployment, point the property at the partner&#8217;s host instead.
+</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p>後で別の外部サービスを統合したい場合は、もう 1 行 <code>.to("http://&#8230;&#8203;")</code> を追加するだけです。</p>
+</div>
+<div class="paragraph">
+<p><strong>試してみましょう。</strong> 別の注文を作成し、両方のインテグレーションが実行されるのを確認します。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-shell hljs" data-lang="shell">curl -s -X POST http://localhost:8080/api/orders \
+  -H 'Content-Type: application/json' \
+  -d '{"id":"ORD-003","customer":"Stark Industries","type":"priority","amount":8900.00}'</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>ログの内容:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-none hljs">... OrderEventRoute ... Order event sent to Kafka
+... OrderEventRoute ... Loyalty service notified</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>単一の <code>sendBody</code> 呼び出しから、2 つのインテグレーションがトリガーされます。</p>
+</div>
+<div class="paragraph">
+<p><strong>使用したエクステンション:</strong> <code>camel-quarkus-http</code></p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_ingesting_files_from_a_partner">パートナーからのファイルの取り込み</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><strong>3 番目の要件:</strong> パートナーがディレクトリに CSV の注文ファイルを置きます。アプリケーションは各ファイルを解析し、注文を取り込み、元のファイルを <code>done</code> ディレクトリに移動する必要があります。失敗したファイルは <code>failed</code> ディレクトリに移動します。</p>
+</div>
+<div class="imageblock text-center">
+<div class="content">
+<img src="04-file-ingestion.svg" alt="Ingesting files from a partner">
+</div>
+</div>
+<div class="paragraph">
+<p>ファイルの取り込みには、ポーリング、部分的な書き込み、処理済みファイルの退避、失敗したファイルの分離など、多くの細かいディテールが伴います。</p>
+</div>
+<div class="paragraph">
+<p>これらすべてが 1 つの自己完結型ルートになります。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">@ApplicationScoped
+public class FileProcessingRoute extends RouteBuilder {
+
+    @Override
+    public void configure() {
+        CsvDataFormat csv = new CsvDataFormat();
+        csv.setSkipHeaderRecord(true);
+
+        from("file:orders/incoming?include=.*\\.csv"
+                + "&amp;move=../done&amp;moveFailed=../failed"
+                + "&amp;readLock=changed")
+            .routeId("file-ingestion")
+            .log("Processing file: ${header.CamelFileName}")
+            .unmarshal(csv)
+            .split(body())
+                .bean("orderConverter")
+                .bean("orderRepository", "add")
+            .end()
+            .log("File processed: ${header.CamelFileName}");
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>コンシューマーがディレクトリをポーリングします。URI 上の <code>readLock</code>、 <code>move</code>、 <code>moveFailed</code> が他の 3 つの処理をカバーします。Camel 組み込みの <code>CsvDataFormat</code> が、ヘッダーをスキップしてファイル内容を行に解析します。 <code>split(body())</code> の後、各エクスチェンジは 1 行を <code>List&lt;String&gt;</code> として保持します。 <code>orderConverter</code> は、各行を <code>Order</code> にマッピングする小さな Bean です。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">@ApplicationScoped
+@Named("orderConverter")
+@RegisterForReflection
+public class OrderConverter {
+
+    public Order fromCsvRow(List&lt;String&gt; row) {
+        return new Order(
+                row.get(0).trim(),
+                row.get(1).trim(),
+                row.get(2).trim(),
+                new BigDecimal(row.get(3).trim()));
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code>orderRepository</code> は既存の CDI Bean であり、名前で参照されます。Camel が名前で Bean を検索できるように、 <code>OrderRepository</code> に <code>@Named("orderRepository")</code> を追加します。 <code>.bean("name")</code> はリフレクションを使用してメソッドを解決するため、ネイティブモードでも検索が機能し続けるように <code>@RegisterForReflection</code> も追加します。</p>
+</div>
+<div class="paragraph">
+<p><strong>試してみましょう。</strong> <code>mvn quarkus:dev</code> を実行したディレクトリから CSV ファイルを投入し、確認します。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-shell hljs" data-lang="shell">mkdir -p orders/incoming
+cat &gt; orders/incoming/orders.csv &lt;&lt; 'EOF'
+id,customer,type,amount
+ORD-010,Acme Corp,priority,1500.00
+ORD-011,Wayne Enterprises,standard,250.00
+ORD-012,Stark Industries,priority,8900.00
+EOF</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>ログの内容:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-none hljs">... FileProcessingRoute ... Processing file: orders.csv
+... FileProcessingRoute ... File processed: orders.csv</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-shell hljs" data-lang="shell">curl -s http://localhost:8080/api/orders</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>REST API 経由で作成した注文と並んで、CSV ファイルからの注文が表示されます。元のファイルは <code>orders/done/</code> に移動されています。不正な形式のファイルは、代わりに <code>orders/failed/</code> に移動されます。</p>
+</div>
+<div class="paragraph">
+<p><strong>使用したエクステンション:</strong> <code>camel-quarkus-file</code>, <code>camel-quarkus-csv</code>, <code>camel-quarkus-bean</code></p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_how_the_two_fit_together">両者がどのように適合するか</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>すでに持っていたコードにおいて、変更されたのはこれだけです。</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><code>OrderResource</code> での <code>@Inject ProducerTemplate producerTemplate</code></p>
+</li>
+<li>
+<p><code>OrderResource</code> での <code>producerTemplate.sendBody("direct:order-placed", order)</code></p>
+</li>
+<li>
+<p><code>OrderRepository</code> への <code>@Named("orderRepository")</code> と <code>@RegisterForReflection</code> の追加</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>それ以外はすべて、古いクラスと並んで配置された新しいクラスです。</p>
+</div>
+<div class="paragraph">
+<p>それ以上に、両者は 1 つのランタイムを共有しています。 <code>@Named</code> や <code>@Identifier</code> でアノテーションを付けられた Bean は、ルートから <code>.bean("beanName")</code> または型指定の <code>.bean(MyService.class)</code> でアクセス可能です。JAX-RS エンドポイントは引き続き Quarkus HTTP によって提供され、 <code>platform-http</code> を使用するルートはその同じサーバーを共有できます。Camel の設定は、同じ <code>application.properties</code> 内の <code>camel.*</code> ネームスペースの下に記述し、 <code>quarkus dev</code> は他のクラスと同様にルートをホットリロードします。</p>
+</div>
+<div class="paragraph">
+<p>結局のところ、このブログ投稿の目的は、Camel が習得しやすく、Quarkus とシームレスに統合できることを示すことでした。さらに、統合するシステムの数が増えるにつれて、その価値は高まります。単一の Kafka トピックであれば Reactive Messaging で十分です。3 つ目のインテグレーションになる頃には、Camel のルートモデルと DSL を持っていることが大きな違いを生みます。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_going_further">さらに詳しく</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>この投稿では 3 つのパターンを取り上げましたが、Camel Quarkus エクステンションとして利用可能な 300 以上のコンポーネントは、データベース、クラウドサービス、メッセージングシステム、SaaS API、そして FTP から AS2 までのプロトコルをカバーしています。それぞれが同じモデルに従います。 <code>camel-quarkus-*</code> エクステンションを追加し、その URI をルートで使用するだけです。</p>
+</div>
+<div class="paragraph">
+<p>Camel は <a href="https://camel.apache.org/components/next/eips/enterprise-integration-patterns.html">エンタープライズ統合パターン (EIP)</a> を実装しています。この例を自然に拡張できるパターンをいくつか紹介します。</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>Content-Based Router (内容ベースのルーター):</strong> <code>.choice().when()</code> を使用して、優先注文をファストトラックキューに、標準注文を通常のフローにルーティングします。</p>
+</li>
+<li>
+<p><strong>Wire Tap (ワイヤタップ):</strong> <code>.wireTap("seda:audit")</code> を使用して、メインルートの速度を落とさずに注文イベントのコピーを監査ログに送信します。</p>
+</li>
+<li>
+<p><strong>Throttle (スロットル):</strong> <code>.throttle(10)</code> を使用して、パートナーのロイヤルティー API への呼び出しをレート制限します。</p>
+</li>
+<li>
+<p><strong>Dead Letter Channel (デッドレターチャネル):</strong> <code>onException</code> での「ログを記録して飲み込む」処理を <code>errorHandler(deadLetterChannel("file:orders/errors"))</code> に置き換え、失敗した注文イベントを後で調査や再処理ができるようにディスクに保存します。</p>
+</li>
+<li>
+<p><strong>その他のプロトコル:</strong> SOAP サービスを呼び出す、AMQP ブローカーに送信する、あるいは SFTP サーバーにファイルを置く必要がありますか。それぞれに Camel Quarkus エクステンションが存在します。</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>さらに詳しく知るには、以下のリソースを参照してください。</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><a href="https://camel.apache.org/camel-quarkus/latest/">Camel Quarkus ドキュメント</a></p>
+</li>
+<li>
+<p><a href="https://github.com/apache/camel-quarkus-examples">GitHub 上の Camel Quarkus サンプル</a></p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>この投稿の付属サンプルプロジェクトは <a href="https://github.com/apache/camel-quarkus-examples/tree/main/quarkus-to-camel-quarkus">GitHub</a> で公開されています。これには <code>quarkus-orders</code> (出発点) と <code>camel-quarkus-orders</code> (結果) の 2 つのモジュールが含まれています。クローンして <code>cd camel-quarkus-orders &amp;&amp; mvn quarkus:dev</code> を実行し、両方のルートが動作する様子を確認してください。</p>
+</div>
+</div>
+</div>                    </div>
+                    <div class="width-12-12"><div class="share-page">
+  <a class="share-linkedin" href="https://www.linkedin.com/shareArticle?mini=true&url=https://quarkus.io/blog/extending-quarkus-with-camel/&title=Extending%20Your%20Quarkus%20Application%20with%20Apache%20Camel" rel="nofollow" target="_blank" title="Share on LinkedIn">
+    <i class="fa-brands fa-linkedin fa-xl"></i>
+  </a>
+  <a class="share-x" href="https://x.com/intent/tweet?text=Extending%20Your%20Quarkus%20Application%20with%20Apache%20Camel&url=https://quarkus.io/blog/extending-quarkus-with-camel/&via=quarkusio&related=quarkusio" rel="nofollow" target="_blank" title="Share on X">
+    <i class="fa-brands fa-square-x-twitter fa-xl"></i>
+  </a>
+  <a class="share-facebook" href="https://facebook.com/sharer.php?u=https://quarkus.io/blog/extending-quarkus-with-camel/" rel="nofollow" target="_blank" title="Share on Facebook">
+    <i class="fa-brands fa-square-facebook fa-xl"></i>
+  </a>
+  <a class="share-reddit" href="http://www.reddit.com/submit?url=https://quarkus.io/blog/extending-quarkus-with-camel/" onclick="window.open(this.href, 'pop-up', 'left=20,top=20,width=900,height=500,toolbar=1,resizable=0'); return false;" title="Share on Reddit" >
+    <i class="fa-brands fa-square-reddit fa-xl"></i>
+  </a>
+  <a class="share-email" href="mailto:?subject=Extending%20Your%20Quarkus%20Application%20with%20Apache%20Camel&amp;body=Extending%20Your%20Quarkus%20Application%20with%20Apache%20Camel%20https://quarkus.io/blog/extending-quarkus-with-camel/" title="Share via Email" >
+    <i class="fa-solid fa-envelope fa-xl"></i>
+  </a>
+</div>
+</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="post-page grid-wrapper">
+    <div class="width-8-12 width-12-12-m doc-content">
+        <script src="https://giscus.app/client.js"
+                data-repo="quarkusio/quarkus"
+                data-repo-id="MDEwOlJlcG9zaXRvcnkxMzk5MTQ5MzI="
+                data-category="Quarkus Blog/Website"
+                data-category-id="DIC_kwDOCFbutM4CAFFV"
+                data-mapping="og:title"
+                data-reactions-enabled="1"
+                data-emit-metadata="0"
+                data-theme="preferred_color_scheme"
+                data-lang="en"
+                crossorigin="anonymous"
+                async>
+        </script>
+    </div>
+</div>
+
+
+
+
+
+
+
+
+
+</div>
+
+<div class="content project-footer">
+  <div class="footer-section">
+    <div class="logo-wrapper">
+      <a href="/"><img loading="lazy" src="/assets/images/quarkus_logo_horizontal_rgb_reverse.svg" class="project-logo" title="Quarkus" alt="Quarkus"></a>
+    </div>
+  </div>
+  <div class="grid-wrapper">
+    <p class="grid__item width-3-12">Quarkus はオープンです。このプロジェクトのすべての依存関係は、<a href='https://www.apache.org/licenses/LICENSE-2.0' target='_blank'>Apache Software License 2.0</a> または互換性のあるライセンスの下で利用可能です。<i class='fab fa-creative-commons'></i><i class='fab fa-creative-commons-by'></i> <a href='https://creativecommons.org/licenses/by/3.0/' target='_blank'>CC by 3.0</a><br /><br />この Web サイトは Quarkus 上の <a href='https://iamroq.dev/' target='_blank'>Roq</a> で構築され、<a href='https://pages.github.com/' target='_blank'>GitHub Pages</a> でホストされており、完全にオープンソースです。改善にご協力いただける場合は、<a href='https://github.com/quarkusio/quarkusio.github.io' target='_blank'>Web サイトをフォーク</a>して成果を見せてください。</p>
+
+      <div class="width-1-12 project-links">
+        <span>ナビゲーション</span>
+        <ul class="footer-links">
+            <li><a href="/" target="_blank">ホーム</a></li>
+            <li><a href="/about" target="_blank">Quarkusについて</a></li>
+            <li><a href="/blog" target="_blank">ブログ</a></li>
+            <li><a href="/insights" target="_blank">ポッドキャスト</a></li>
+            <li><a href="/events" target="_blank">イベント</a></li>
+            <li><a href="/newsletter" target="_blank">ニュースレター</a></li>
+            <li><a href="/userstories" target="_blank">ユーザーストーリー</a></li>
+            <li><a href="https://github.com/orgs/quarkusio/projects/13/views/1" target="_blank">ロードマップ</a></li>
+            <li><a href="/releases" target="_blank">リリース</a></li>
+            <li><a href="/security" target="_blank">セキュリティ&nbsp;ポリシー</a></li>
+            <li><a href="/usage" target="_blank">使用方法</a></li>
+            <li><a href="/brand" target="_blank">ブランド</a></li>
+            <li><a href="/desktopwallpapers" target="_blank">壁紙</a></li>
+            <li><a href="https://www.redhat.com/en/about/privacy-policy" target="_blank">プライバシーポリシー</a></li>
+            <li><a href="/sitemap" target="_blank">サイトマップ</a></li>
+        </ul>
+      </div>
+      <div class="width-1-12 project-links">
+        <span>フォローする</span>
+        <ul class="footer-links">
+            <li><a href="https://x.com/quarkusio" target="_blank">X</a></li>
+            <li><a href="https://bsky.app/profile/quarkus.io" target="_blank">Bluesky</a></li>
+            <li><a rel="me" href="https://fosstodon.org/@quarkusio" target="_blank">Mastodon</a></li>
+            <li><a href="https://www.threads.com/@quarkusio" target="_blank">Threads</a></li>
+            <li><a href="https://www.facebook.com/quarkusio" target="_blank">Facebook</a></li>
+            <li><a href="https://www.linkedin.com/company/quarkusio/" target="_blank">Linkedin</a></li>
+            <li><a href="https://www.youtube.com/channel/UCaW8QG_QoIk_FnjLgr5eOqg" target="_blank">Youtube</a></li>
+            <li><a href="https://www.tiktok.com/@quarkusio" target="_blank">TikTok</a></li>
+            <li><a href="https://www.instagram.com/quarkusio" target="_blank">Instagram</a></li>
+            <li><a href="https://github.com/quarkusio" target="_blank">GitHub</a></li>
+        </ul>
+      </div>
+      <div class="width-2-12 project-links">
+        <span>ヘルプ</span>
+        <ul class="footer-links">
+            <li><a href="/support" target="_blank">サポート</a></li>
+            <li><a href="/guides" target="_blank">ガイド</a></li>
+            <li><a href="/faq" target="_blank">FAQ</a></li>
+            <li><a href="/get-started" target="_blank">入門</a></li>
+            <li><a href="https://stackoverflow.com/questions/tagged/quarkus" target="_blank">Stack Overflow</a></li>
+            <li><a href="https://github.com/quarkusio/quarkus/discussions" target="_blank">ディスカッション</a></li>
+            <li><a href="https://groups.google.com/forum/#!forum/quarkus-dev" target="_blank">開発メーリングリスト</a></li>
+            <li><a href="https://stats.uptimerobot.com/ze1PfweT2p" target="_blank">Quarkus サービスステータス</a></li>
+        </ul>
+      </div>
+      <div class="width-1-12 project-links">
+        <span>言語</span>
+        <ul class="footer-links">
+            <li><a href=" https://quarkus.io/ " target="_blank">English</a></li>
+            <li><a href="https://pt.quarkus.io/" target="_blank">ポルトガル語 &nbsp;(ブラジル)</a></li>
+            <li><a href=" https://es.quarkus.io/ " target="_blank">Español</a></li>
+            <li><a href="https://cn.quarkus.io/" target="_blank">简体中文</a></li>
+            <li><a href=" https://ja.quarkus.io/ " target="_blank">日本語</a></li>
+        </ul>
+      </div>
+
+      <div class="width-4-12 more-links">
+        <span>Quarkusはコミュニティプロジェクトで構成されています</span>
+        <ul class="footer-links">
+            <li><a href="https://vertx.io/" target="_blank">Eclipse Vert.x</a></li>
+            <li><a href="https://smallrye.io" target="_blank">SmallRye</a></li>
+            <li><a href="https://hibernate.org" target="_blank">Hibernate ORM</a></li>
+            <li><a href="https://netty.io" target="_blank">Netty</a></li>
+            <li><a href="https://resteasy.github.io" target="_blank">RESTEasy</a></li>
+            <li><a href="https://camel.apache.org" target="_blank">Apache Camel</a></li>
+            <li><a href="https://microprofile.io" target="_blank">Eclipse MicroProfile</a></li>
+            <li><a href="https://code.quarkus.io/" target="_blank">その他多数...</a></li>
+        </ul>
+      </div>
+  </div>
+</div>
+<div class="content cf-footer">
+  <div class="flexcontainer">
+    <div class="cf-logo">
+      <a class="cf-logo" href="https://www.commonhaus.org/" target="_blank"><img loading="lazy" src="https://raw.githubusercontent.com/commonhaus/artwork/main/foundation/brand/svg/CF_logo_horizontal_single_reverse.svg" alt="Commonhaus Foundation のロゴ"/></a>
+    </div>
+    <div class="license">
+      Copyright © <a href="/">Quarkus</a>. All rights
+reserved. 商標の詳細については、<a
+href="https://www.commonhaus.org/policies/trademark-policy/">商標ポリシー</a> および
+<a href="https://www.commonhaus.org/trademarks/">商標リスト</a>
+をご確認ください。第三者の商標はそれぞれの所有者に帰属し、ここでの言及はいかなる承認や提携を唆すものではありません。
+    </div>
+  </div>
+</div>
+
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/2.1.4/jquery.min.js" integrity="sha384-8gBf6Y4YYq7Jx97PIqmTwLPin4hxIzQw5aDmUg/DDhul9fFpbbLcLh3nTIIDJKhx" crossorigin="anonymous"></script>
+<script type="text/javascript" src="/assets/javascript/mobile-nav.js"></script>
+<script type="text/javascript" src="/assets/javascript/scroll-down.js"></script>
+<script src="/guides/javascript/config.js" type="text/javascript"></script>
+<script src="/assets/javascript/guides-version-dropdown.js" type="text/javascript"></script>
+<script src="/assets/javascript/guide-nav-drawer.js" type="text/javascript"></script>
+<script src="/assets/javascript/guide-toc-scroll.js" type="text/javascript"></script>
+<script src="/assets/javascript/back-to-top.js" type="text/javascript"></script>
+<script src="/assets/javascript/clipboard.min.js" type="text/javascript"></script>
+<script src="/assets/javascript/copy.js" type="text/javascript"></script>
+<script src="/assets/javascript/asciidoc-tabs.js" type="text/javascript"></script>
+<script src="/assets/javascript/future-date.js" type="text/javascript"></script>
+<script src="/assets/javascript/randomize.js" type="text/javascript"></script>
+<script src="/assets/javascript/time.js" type="text/javascript"></script>
+</body>
+
+</html>

@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+
+
+
+    <title>Harder, Better, Faster, Stronger... Earlier! - Quarkus</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="
+  connect-src 'self' https://analytics.ossupstream.org/ https://search.quarkus.io https://ajax.googleapis.com;
+  script-src 'self' 'unsafe-inline' 'unsafe-eval'
+      
+      https://app.requestly.io/
+      jsonip.com
+      https://ajax.googleapis.com
+      https://use.fontawesome.com
+      http://www.youtube.com
+      https://giscus.app
+      https://analytics.ossupstream.org/
+      https://app.mailjet.com;
+
+  style-src 'self' https://fonts.googleapis.com https://use.fontawesome.com;
+  img-src 'self' * data:;
+  media-src 'self';
+  frame-src https://www.youtube.com https://player.restream.io https://app.mailjet.com http://xy0p2.mjt.lu https://mj.quarkus.io https://giscus.app;
+  base-uri 'none';
+  object-src 'none';
+  form-action 'none';
+  font-src 'self' https://use.fontawesome.com https://fonts.gstatic.com;" />
+    <script src="/assets/javascript/highlight.pack.js" type="text/javascript"></script>
+    <meta name="description" content="Throughput averages hide warmup problems. On 4 cores with 100 connections, C2 compiler threads are starved by platform threads. pidstat and JFR show how.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@QuarkusIO">
+    <meta name="twitter:creator" content="@QuarkusIO">
+    <meta property="og:url" content="https://quarkus.io/blog/when-the-jit-cant-keep-up/" />
+    <meta property="og:title" content="Harder, Better, Faster, Stronger... Earlier!" />
+    <meta property="og:description" content="Throughput averages hide warmup problems. On 4 cores with 100 connections, C2 compiler threads are starved by platform threads. pidstat and JFR show how." />
+    <meta property="og:image" content="https://quarkus.io/assets/images/quarkus_card.png" />
+    <link rel="canonical" href="https://quarkus.io/blog/when-the-jit-cant-keep-up/">
+    <link rel="shortcut icon" type="image/png" href="/favicon.ico" >
+    <link rel="stylesheet" href="/guides/stylesheet/config.css" />
+    <script type="module" src="/static/bundle/app-UNQQD6ED.js"></script>
+      <link rel="stylesheet" href="/static/bundle/app-VY37EJVP.css" />
+    <link rel="stylesheet" href="https://use.fontawesome.com/releases/v6.5.2/css/all.css" crossorigin="anonymous">
+    <link rel="alternate" type="application/rss+xml"  href="/feed.xml" title="Quarkus - Supersonic Subatomic Java">
+
+  <!-- SEO ALTERNATES -->
+  <link rel="alternate" type="text/markdown" href="https://quarkus.io/blog/when-the-jit-cant-keep-up/index.md" />
+    <script src="/assets/javascript/hl.js" type="text/javascript"></script>
+    <link rel="alternate" hreflang="x-default" href="https://quarkus.io/" />
+    <script src="/assets/javascript/tracking.js"></script>
+    <script src="/assets/javascript/colormode.js" type="text/javascript"></script>
+
+</head>
+
+<body class="post">
+
+<div class="nav-wrapper">
+  <div class="grid-wrapper">
+    <div class="width-12-12">
+      <input type="checkbox" id="checkbox" />
+      <nav id="main-nav" class="main-nav">
+        <div class="logo-wrapper">
+           <a href="/"><img src="/assets/images/quarkus_logo_horizontal_rgb_600px_reverse.webp" class="project-logo" title="Quarkus" alt="Quarkus"></a>
+        </div>
+    <label class="nav-toggle" for="checkbox"> <i class="fa fa-bars"></i>
+</label>
+    <ul id="menu" class="menu">
+      <li class="dropdown">
+        <span>Why<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/about" class="">QUARKUS とは?</a></li>
+          <li><a href="/developer-joy" class="">開発者の喜び</a></li>
+          <li><a href="/performance" class="">パフォーマンス</a></li>
+          <li><a href="/kubernetes-native" class="">KUBERNETES ネイティブ</a></li>
+          <li><a href="/standards" class="">標準</a></li>
+          <li><a href="/versatility" class="">多用性</a></li>
+          <li><a href="/container-first" class="">コンテナーファースト</a></li>
+          <li class="tertiarydropdown">
+            <span>SPRING をお使いですか?<i class="fas fa-chevron-down"></i></span>
+            <ul class="tertiarymenu">
+              <li><a href="/spring" class="">SPRING オーバービュー</a></li>
+              <li><a href="/spring/migrate/" class="">QUARKUS への移行</a></li>
+            </ul>
+          </li>
+          <li class="tertiarydropdown">
+            <span>AI<i class="fas fa-chevron-down"></i></span>
+            <ul class="tertiarymenu">
+              <li><a href="/ai" class="">AI オーバービュー</a></li>
+              <li><a href="/java-for-ai" class="">AI のための JAVA</a></li>
+              <li><a href="/quarkus-for-ai" class="">なぜ AI に QUARKUS か</a></li>
+              <li><a href="/ai-blueprints" class="">AI ブループリント</a></li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+      <li class="dropdown">
+        <span>Learn<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/get-started" class="">はじめる</a></li>
+          <li><a href="/guides" class="">ドキュメント</a></li>
+          <li><a href="/releases/" class="">リリース</a></li>
+          
+          <!-- Note that quarkus.io is hardcoded here, because the almanac is served from quarkusio/almanac, not by this site (nor by its pt, es, cn and ja sites) -->
+<li><a href="https://quarkus.io/almanac/" class="">リリース年鑑</a></li>
+          <li><a href="/userstories/" class="">ユーザーストーリー</a></li>  
+          <li><a href="/qtips" class="">"Q" TIP ビデオ</a></li>          
+          <li><a href="/books" class="">書籍</a></li>
+          <li><a href="/workshops" class="">ワークショップ</a></li>
+          </ul>
+      </li>
+      <li class="dropdown">
+        <span>Extensions<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          
+          <!-- Note that quarkus.io is hardcoded here, because it is the only url which supports extensions -->
+<li><a href="https://quarkus.io/extensions/" class="">エクステンションを探す</a></li>
+          <li><a href="/faq/#what-is-a-quarkus-extension" class="">エクステンションを使う</a></li>
+          <li><a href="/guides/writing-extensions" class="">エクステンションを作る</a></li>
+          <li><a href="https://hub.quarkiverse.io" class="">エクステンションを共有する</a></li>
+        </ul>
+      </li>
+      <li class="dropdown">
+        <span>Community<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/support/" class="">サポート</a></li>
+          <li><a href="/blog" class="active">ブログ</a></li>
+          <li><a href="/discussion" class="">ディスカッション</a></li>
+          <li><a href="/working-groups" class="">ワーキンググループ</a></li>
+          <li><a href="/insights" class="">ポッドキャスト</a></li>
+          <li><a href="/events" class="">イベント</a></li>
+          <li><a href="/newsletter" class="">ニュースレター</a></li>
+          <li><a href="https://github.com/orgs/quarkusio/projects/13/views/1" class="">ロードマップ</a></li>
+          <li><a href="/benefactors" class="">ベネファクター</a></li>
+          </ul>
+      </li>
+      <li>
+        <a href="https://code.quarkus.io" class="button-cta secondary
+white">コーディングを始める</a>
+      </li>
+      <li class="dropdown">
+        <span><i class="fas fa-globe langicon"></i><i class="fas
+fa-chevron-down"></i></span>
+        <ul class="submenu">
+          <li><a href="https://quarkus.io/blog/when-the-jit-cant-keep-up/" >公式 (英語)</a></li>
+          <li><a href="https://pt.quarkus.io/blog/when-the-jit-cant-keep-up/">PORTUGUÊS (BR)</a></li>
+          <li><a href="https://es.quarkus.io/blog/when-the-jit-cant-keep-up/">ESPAÑOL</a></li>
+          <li><a href="https://cn.quarkus.io/blog/when-the-jit-cant-keep-up/">简体中文</a></li>
+          <li><a href="https://ja.quarkus.io/blog/when-the-jit-cant-keep-up/">日本語</a></li>
+          </ul>
+      </li>
+      <li>
+        <button type="button" class="modeswitcher" id='theme-toggle'><i class="fas
+fa-sun" aria-hidden="true"></i><i class="fas fa-moon"
+aria-hidden="true"></i><i class="fas fa-cog"
+aria-hidden="true"></i></button>
+      </li>
+    </ul>
+      </nav>
+    </div>
+  </div>
+</div>
+<div class="content">
+<div class="full-width-breadcrumb-bg align-self">
+    <div class="width-12-12">
+        <p class="returnlink"><a href="/blog">Blog</a> <i class="fas fa-chevron-right"></i> Harder, Better, Faster, Stronger... Earlier!</p>
+    </div>
+</div>
+
+<div class="post-page grid-wrapper">
+    <div class="width-8-12 width-12-12-m doc-content">
+        <div class="grid-wrapper">
+            <div class="width-12-12">
+                <div class="post-date">
+                    June 10, 2026
+                    <span class="tags"><a href="/blog/tag/performance">#performance</a><a href="/blog/tag/jvm">#jvm</a></span>
+                </div>
+                <h1 class="post-title">Harder, Better, Faster, Stronger... Earlier!</h1>
+                <div class="grid-wrapper">
+                    <div class="width-12-12 byline-wrapper">
+                        <div class="byline">
+                            
+                            <img class="headshot" src="https://www.gravatar.com/avatar/2c6af69cf6a15dbb87f6cb0463ddd986" alt="Francesco Nigro avatar">
+                            <a href="/author/fnigro">Francesco Nigro</a>
+                        </div>
+                    </div>
+                    <div class="width-12-12">
+<div class="paragraph">
+<p><em><a href="https://www.youtube.com/watch?v=gAjR4_CbPpQ">Daft Punk</a></em></p>
+</div>
+<div class="paragraph">
+<p>私たちの <a href="https://github.com/quarkusio/spring-quarkus-perf-comparison/tree/38345ca">Quarkus vs Spring CRUD ベンチマーク</a> では、PostgreSQL を使用した REST/CRUD ワークロードにおいて、Quarkus が Spring の約 2 倍のスループットを実現していることが示されています。最新の <a href="https://github.com/quarkusio/benchmarks/commit/d26d45d">公開結果</a> もこれを裏付けています。</p>
+</div>
+<div class="paragraph">
+<p>しかし、スループットは測定期間中の平均値にすぎません。アプリケーションがそのレベルに達するまでにどれくらいの時間を要したかは分かりません。この記事では、平均値に隠された次元、すなわち <strong>ピークパフォーマンスに達するまでの時間</strong> に注目します。</p>
+</div>
+<div class="paragraph">
+<p>ベンチマークは、JDK 25 を使用した RHEL 9.6 パフォーマンスラボで実行され、アプリケーションごとに 4 つの固定コアと 100 の同時 HTTP 接続を割り当てています。ワークロードは <strong>意図的に CPU バウンド</strong> に設定されており、負荷実行中は 4 つのコアをフル活用します。各実行は、フル負荷での <strong>2 分間のウォームアップ</strong>、<strong>30 秒間のクールダウン</strong>、およびスループットを測定する <strong>30 秒間の負荷テスト</strong> で構成されます。</p>
+</div>
+<div class="sect1">
+<h2 id="_the_warmup_curve">ウォームアップ曲線</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><a href="https://github.com/Hyperfoil/Hyperfoil">Hyperfoil</a> は、各フェーズの 1 秒あたりのスループットを記録します。以下は、プラットフォームスレッドを使用した 2 つのベースライン構成（Quarkus と Spring）のウォームアップ曲線です。</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="warmup-tps-baseline.webp" alt="Warmup curve: quarkus3-jvm vs spring4-jvm">
+</div>
+</div>
+<div class="paragraph">
+<p>Quarkus は 60 秒以内に約 14,700 req/s に達します。Spring はウォームアップ中に約 3,300 req/s で頭打ちになり、30 秒間のクールダウンでコンパイラーが追いつく時間を確保した後、負荷テスト中に約 7,800 req/s まで跳ね上がります。</p>
+</div>
+<div class="paragraph">
+<p><strong>形状が重要です。</strong> Quarkus の曲線は急激な初期上昇を示し、早い段階で安定します。Spring はウォームアップ中のスループットが Quarkus の 4 分の 1 未満で頭打ちになり、クールダウン期間を経てようやく回復します。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_why_is_spring_slower_to_warm_up">なぜ Spring はウォームアップが遅いのでしょうか。</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>HotSpot JVM は <a href="https://developers.redhat.com/articles/2021/06/23/how-jit-compiler-boosts-java-performance-openjdk">階層化コンパイル</a> を使用します。コードはインタプリターで開始され、C1 でコンパイルされ、最終的には最も高速なネイティブコードを生成する C2 でコンパイルされます。C2 は専用のバックグラウンドスレッドで動作します。これらのスレッドが CPU 時間を確保できない場合、アプリケーションは低速なコードにとどまる時間が長くなります。</p>
+</div>
+<div class="paragraph">
+<p>スレッドごとのレポート（<code>-t</code>）を備えた <a href="https://man7.org/linux/man-pages/man1/pidstat.1.html">pidstat</a> は、<code>%wait</code>（スレッドが実行待ち行列で実行準備はできているが、CPU を待っている時間の割合）を表示します。これは、私たちの <a href="https://github.com/quarkusio/spring-quarkus-perf-comparison/issues/62">アクティブベンチマークの実践</a> の一環として収集されています。</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="c2-wait-baseline.webp" alt="C2 thread CPU and wait: spring4-jvm vs quarkus3-jvm">
+</div>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>この構成では、JVM は 2 つの C2 コンパイラースレッドを実行します。チャートは両方のスレッドの合計を示しています。200% の wait は、両方が CPU を完全に待機していることを意味します。緑色は実際のコンパイル作業を行っている CPU 時間、ピンク色は実行待ち行列で実行準備はできているが CPU を待っている時間です。</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p><strong>起動</strong> 時（リクエストが到着する前の緑色の領域）には、両方のフレームワークで <strong>C2 が自由に動作</strong> している（ピンク色のない緑色）ことがわかります。Spring の C2 スレッドは約 200% usr（両方が最大）に達しており、起動時にコンパイルすべきフレームワークコードが多いことを反映しています。Quarkus の C2 スレッドのピークは約 80% usr であり、起動時のコンパイル作業が少なくなっています。Spring の起動にも時間がかかります（Spring は約 13 秒に対し、Quarkus は約 8 秒。 <a href="https://github.com/quarkusio/benchmarks/commit/d26d45d">公開ベンチマーク結果</a> によれば <strong>Quarkus は約半分の時間で起動します</strong>）。</p>
+</div>
+<div class="paragraph">
+<p><strong>ウォームアップ</strong> 負荷がかかると、状況は一変します。</p>
+</div>
+<div class="paragraph">
+<p><strong>spring4-jvm</strong> (上段): C2 スレッドが即座に圧倒されます。ウォームアップフェーズはピンク色の帯で埋め尽くされ、2 つのスレッドを合計すると時間の 140-180% を待機に費やしています。<strong>ウォームアップ期間中、コンパイラーはほとんど動作できていません。</strong></p>
+</div>
+<div class="paragraph">
+<p><strong>quarkus3-jvm</strong> (下段): ウォームアップの前半では C2 スレッドも競合しています（合計 wait は 100-150%）。しかし、後半になると C2 の活動はほぼゼロに低下します。<strong>コンパイラーは最初の約 60 秒以内に作業を完了します。</strong></p>
+</div>
+<div class="paragraph">
+<p><strong>ウォームアップ中はいずれも CPU 飢餓状態にあります。</strong> 違いは回復力です。Quarkus がピークに達するために必要な総コンパイル回数は <strong>41% 少なくなっています</strong> (JFR の <code>jdk.CompilerStatistics</code> によると、Spring の約 17,600 に対して約 12,500)。軽量なフレームワークはコンパイラーの負担が少ないことを意味します。</p>
+</div>
+<div class="paragraph">
+<p><strong>Quarkus は実行時もより軽量です。</strong> Spring Boot の Tomcat は HTTP 接続ごとにプラットフォームスレッドを作成します。100 接続の場合、pidstat ではウォームアップ中に <strong>%CPU &gt; 0 のスレッドが約 130 個</strong> 観察されます。Quarkus は <strong>約 47 個</strong> です。また、pidstat は 2 種類のコンテキストスイッチをレポートします。<strong>自発的</strong> (voluntary、スレッドが主に I/O 待ちを開始するために自ら CPU を譲る) と <strong>非自発的</strong> (involuntary、タイムスライスが切れたためスケジューラーが強制的にスレッドをプリエンプトする) です。ウォームアップ全体を通じたワーカースレッドあたりの平均は以下の通りです。</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 40%;">
+<col style="width: 20%;">
+<col style="width: 20%;">
+<col style="width: 20%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"></th>
+<th class="tableblock halign-left valign-top">平均自発的 cswch/s</th>
+<th class="tableblock halign-left valign-top">平均非自発的 cswch/s</th>
+<th class="tableblock halign-left valign-top">非自発的/自発的比率</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">spring4-jvm</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">105</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">864</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>8.3</strong></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">quarkus3-jvm</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">502</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">43</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.1</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>Spring のワーカースレッドは、Quarkus のスレッドよりも 20 倍多く非自発的にプリエンプトされています。Quarkus のスレッドは 4 倍多く自発的に CPU を譲っています。<strong>リクエスト処理をより早く完了させて I/O 待ちに戻るため、C2 コンパイラーのためのスケジューリングの空き時間が生まれるのです。</strong></p>
+</div>
+<div class="paragraph">
+<p><strong>リソース飢餓はコードの品質も低下させます。</strong> C2 のキューが大きくなりすぎると、HotSpot のコンパイルポリシーである <a href="https://github.com/openjdk/jdk25u/blob/master/src/hotspot/share/compiler/compilationPolicy.cpp#L1365"><strong>バックプレッシャーメカニズム</strong></a> が作動します。これは、ティア 3（完全なプロファイリングを伴う C1）をスキップし、代わりにティア 2（プロファイリングなしの C1）でメソッドをコンパイルすることで、C2 への負荷を軽減します。キューの圧力が下がると、メソッドはティア 2 からティア 3、そして最終的にはティア 4（C2）へと昇格します。spring4-jvm では、JFR の実行サンプルにこれが直接現れています。ウォームアップ中、<strong>C1 コンパイル済みのコードがリーフフレームの約 60% を占め、C2 インライン化されたコードは約 30% にとどまります。</strong> C2 キューは <strong>3,000 以上の保留メソッド</strong> でピークに達し、ウォームアップの間ずっとその状態が続きます。30 秒間のクールダウンで C2 が必要な CPU を確保できた後、状況は逆転します。<strong>C2 インライン化コードは約 80% に跳ね上がり、C1 は約 20% に低下します。</strong> クールダウン後のスループットの急上昇は、ようやく C2 コンパイル済みのコードが実行された結果です。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_virtual_threads_change_the_equation">仮想スレッドが方程式を変える</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>仮想スレッドは、少数のキャリアスレッド上で多重化されます。100 個の HTTP 接続があっても、CPU 上にあるのは 100 以上のプラットフォームスレッドではなく、約 4 つのキャリアのみです。両方のフレームワークに仮想スレッドを導入すると以下のようになります。</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="warmup-tps-spring-vt.webp" alt="Spring: platform threads vs virtual threads">
+</div>
+</div>
+<div class="paragraph">
+<p><strong>仮想スレッドを使用した Spring は、約 9,900 req/s に達し、30 秒以内にウォームアップを完了します。</strong> プラットフォームスレッドの場合、Spring は 30 秒時点でまだ約 3,300 req/s であり、負荷テスト中も上昇を続けているため、ベンチマーク期間内に安定したピークに達することはありません。</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="warmup-tps-quarkus-vt.webp" alt="Quarkus: platform threads vs virtual threads">
+</div>
+</div>
+<div class="paragraph">
+<p><strong>仮想スレッドを使用した Quarkus は、約 60 秒ではなく約 15 秒でピークに達しますが</strong>、いずれも約 15,000 req/s に収束します。メリットはピークスループットではなく、ウォームアップ速度にあります。</p>
+</div>
+<div class="paragraph">
+<p>4 つのコアを奪い合うスレッド数が減ることで、ウォームアップ中に C2 コンパイラースレッドがより多くの CPU 時間を確保できるようになります。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_what_about_leyden">Leyden についてはどうか。</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>JDK 25 の <a href="https://openjdk.org/projects/leyden/">Project Leyden</a> は、クラスのロード、リンク、およびメソッドプロファイリングデータを AOT キャッシュ ( <a href="https://openjdk.org/jeps/483">JEP 483</a> 、 <a href="https://openjdk.org/jeps/514">JEP 514</a> 、 <a href="https://openjdk.org/jeps/515">JEP 515</a> ) にキャッシュします。<strong>AOT コードコンパイル</strong> (実際の C2 コンパイル済みネイティブコードのキャッシュ) は、 <a href="https://openjdk.org/jeps/8335368">まだ JDK 25 には含まれておらず</a> 、将来のリリース向けに Leyden の premain ブランチで利用可能です。</p>
+</div>
+<div class="paragraph">
+<p>AOT キャッシュは起動を高速化します。Spring は Leyden ありで 6.4 秒、なしで 9.3 秒で起動します。しかし、ウォームアップの結果は異なります。</p>
+</div>
+<div class="paragraph">
+<p>私たちのベンチマークは <a href="https://docs.spring.io/spring-boot/reference/packaging/aot-cache.html">公式の Spring Boot AOT キャッシュドキュメント</a> に従っており、トレーニング実行に <code>-Dspring.context.exit=onRefresh</code> を使用しています。これはクラスロードとコンテキストの初期化のみを行い、HTTP トラフィックは発生させません。</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="warmup-tps-spring-leyden.webp" alt="Spring: jvm vs Leyden">
+</div>
+</div>
+<div class="paragraph">
+<p><strong>spring4-leyden は 2 分間のウォームアップ後に 2,921 TPS を記録しましたが、これは spring4-jvm (7,850) の半分以下です。</strong> 負荷テスト開始時点で、アプリケーションはまだピークパフォーマンスに達していません。ウォームアップ中、最初の 30 秒間は 2 つの曲線は近いですが、その後 spring4-jvm がリードし、spring4-leyden は約 2,500-3,000 で停滞します。</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="warmup-tps-quarkus-leyden.webp" alt="Quarkus: jvm vs Leyden">
+</div>
+</div>
+<div class="paragraph">
+<p><strong>quarkus3-leyden はピークに達するまで約 90 秒かかり、Leyden なしの約 60 秒より遅くなります。</strong> 最終的なスループットも低くなっています (14,710 に対して 13,060)。Quarkus の Leyden 統合は、トレーニングに <a href="https://quarkus.io/blog/leyden-2/"><code>@QuarkusIntegrationTest</code></a> を使用し、実際の HTTP エンドポイントを動かすため、起動のみのトレーニングよりも豊富なプロファイリングデータを提供します。それでもウォームアップは遅くなります。</p>
+</div>
+<div class="paragraph">
+<p>C2 コンパイラースレッドのチャートを見ると、Leyden を使用すると飢餓状態がさらに悪化することがわかります。</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="c2-wait-leyden.webp" alt="C2 thread CPU and wait: spring4-leyden vs quarkus3-leyden">
+</div>
+</div>
+<div class="paragraph">
+<p><strong>spring4-leyden は、ウォームアップ全体から負荷テストにかけて 200% 近い wait を示しています。</strong> quarkus3-leyden は回復しますが、約 60 秒ではなく約 90 秒かかります。</p>
+</div>
+<div class="paragraph">
+<p>Leyden を使用しない場合と同様に、<strong>仮想スレッドは両方のフレームワークで飢餓を解消します。</strong> spring4-virtual-leyden は 9,264 TPS (仮想スレッドなしの 2,921 と比較) を記録し、3 倍の改善が見られました。</p>
+</div>
+<div class="sect2">
+<h3 id="_plot_twist">どんでん返し</h3>
+<div class="paragraph">
+<p>これらの結果を調査する際、私たちは OpenJDK コミュニティーと知見を共有しました。IBM OpenJDK チームの <a href="https://github.com/ashu-mehra">Ashutosh Mehra</a> 氏がコンパイルポリシーを調査し、 <a href="https://bugs.openjdk.org/browse/JDK-8386852">JDK-8386852</a> を特定しました。通常、前述の <strong>バックプレッシャーメカニズム</strong> には <strong>セーフティーネット</strong> があり、十分に時間が経過したメソッド (「古い」メソッド) はキューのサイズに関わらずティア 2 から昇格します。しかし、AOT トレーニングデータが存在する場合、このセーフティーネットが <a href="https://github.com/openjdk/jdk25u/blob/master/src/hotspot/share/compiler/compilationPolicy.cpp#L1433">無効</a> になります。<strong>ティア 2 でコンパイルされたメソッドがティア 3 やティア 4 に昇格せずにスタックしてしまい</strong>、結果として C2 コンパイルが減少し、ピークスループットが低下します。パッチを適用したビルドでこのガードを削除すると、より多くの C2 コンパイルが可能になり、ピークパフォーマンスが向上し、両方のフレームワークでピークに達するまでの時間が短縮されます。<strong>これが修正されるまで、JDK 25 における Leyden のウォームアップの数値は代表的なものとみなすべきではありません。</strong></p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p><strong>トラブルシューティングのヒント:</strong> 自身のアプリケーションで C2 飢餓を診断するには、<code>-XX:StartFlightRecording=settings=profile,dumponexit=true</code> で <a href="https://dev.java/learn/jvm/jfr/">JDK Flight Recorder</a> を有効にし、以下の点を確認してください。</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><code>jdk.CompilerStatistics</code>: 時間経過に伴う <code>compileCount</code> と <code>nmethodCodeSize</code> を追跡します。測定期間中にコンパイル済みコードサイズがまだ増加している場合、コンパイルは完了していません。</p>
+</li>
+<li>
+<p><code>jdk.Compilation</code>: 100ms を超える個別のコンパイル（<code>settings=profile</code> を使用）。<strong>実時間が 10 秒以上かかっている場合は、コンパイラースレッドがプリエンプトされていることを示しています。</strong></p>
+</li>
+<li>
+<p><code>jdk.CompilerQueueUtilization</code>: 測定期間中に C2 の <code>queueSize</code> がゼロでない場合、メソッドがコンパイルを待機しています。</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p><code>pidstat -t -u -w 1</code> と組み合わせて、C2 スレッドの <code>%wait</code> とワーカースレッドの非自発的コンテキストスイッチを確認してください。</p>
+</div>
+<div class="paragraph">
+<p><strong>Leyden に関する注意点:</strong> Leyden が有効なアプリケーションで JDK Flight Recorder (<code>-XX:StartFlightRecording</code>) を有効にすると、実行時に追加された <code>jdk.jfr</code> モジュールがトレーニング時に存在しなかったため、AOT キャッシュが無効化される可能性があります (これは JDK 25、26、および 27 EA に影響します)。別の問題 (<a href="https://bugs.openjdk.org/browse/JDK-8386853">JDK-8386853</a>) により、キャッシュ拒否後に JVM が AOT 関連フラグを適切にクリーンアップしません。Quarkus の場合、2 段階の AOT キャッシュ作成プロセスにより、この問題の回避がさらに困難になっています (<a href="https://github.com/quarkusio/quarkus/issues/54876">quarkus#54876</a>)。</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_the_os_scheduler_matters">OS スケジューラーの重要性</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>上記の結果はすべて、私たちの RHEL 9.6 パフォーマンスラボ (カーネル 5.14、CFS スケジューラー) によるものです。以下は、<strong>Fedora 43</strong> (カーネル 7.0、EEVDF スケジューラー) を実行しているローカルマシンでの同じベンチマークで、同じ 4 つの固定コアと 100 接続を使用しています。</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="warmup-tps-local-eevdf.webp" alt="Warmup curve on Fedora 43 (EEVDF): spring4-jvm vs quarkus3-jvm">
+</div>
+</div>
+<div class="paragraph">
+<p>クロック速度は同じですが、ラボとは CPU アーキテクチャーが異なるため、ピークスループットは異なります。重要な比較ポイントは <strong>曲線の形状</strong> です。CFS では 2 分間のウォームアップ後も約 3,300 req/s だった spring4-jvm が、EEVDF では <strong>ウォームアップ中</strong> (約 110 秒) にピークに達しています。Quarkus は約 60 秒ではなく約 35 秒でピークに達します。</p>
+</div>
+<div class="paragraph">
+<p>比較のために、以前の CFS C2 チャートを EEVDF のものと並べて示します。</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="c2-wait-baseline.webp" alt="C2 thread CPU and wait on RHEL 9.6 (CFS): spring4-jvm vs quarkus3-jvm">
+</div>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="c2-wait-local-eevdf.webp" alt="C2 thread CPU and wait on Fedora 43 (EEVDF): spring4-jvm vs quarkus3-jvm">
+</div>
+</div>
+<div class="paragraph">
+<p>EEVDF では、ウォームアップ中に C2 スレッドが大幅に多くの CPU 時間 (緑色) を確保できています。<strong>EEVDF スケジューラーは、競合下で C2 スレッドにより多くの CPU 時間を割り当てます。</strong> 問題が完全に解消されるわけではありませんが、深刻度は軽減されます。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_does_this_happen_in_production">これは本番環境でも起こるのでしょうか。</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>私たちのベンチマークでは 4 コアと 100 接続を使用していますが、本番環境も同様です。コンテナ化されたマイクロサービスは、一般的に同程度の CPU 予算と大規模なスレッドプールで動作します。<strong>C2 スレッドが飢餓状態になり、コンパイルにミリ秒単位ではなく数秒単位の時間がかかり、コンパイラーが完了する前に Pod が強制終了されて再起動されることがあります。</strong> JVM は正常に動作していない状態でリクエストを処理し続けます。liveness probe はパスしますが、アプリケーションは低速なコードを実行しているだけです。 <a href="https://www.brendangregg.com/activebenchmarking.html">アクティブベンチマーク</a> なしでは、C2 飢餓は目に見えません。</p>
+</div>
+<div class="paragraph">
+<p>Leyden の今後の機能である AOT コードコンパイル (<a href="https://openjdk.org/jeps/8335368">JEP ドラフト 8335368</a>) は非常に役立つはずです。トレーニング実行から C2 コンパイル済みのネイティブコードをキャッシュすることで、実行時の C2 活動の必要性が大幅に削減されます。<strong>ホットパスを実行する適切なトレーニングデータがあれば</strong>、アプリケーションは最初から最適化されたコードを利用して起動でき、<strong>飢餓問題を完全に回避できる</strong> 可能性があります。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_takeaways">まとめ</h2>
+<div class="sectionbody">
+<div class="ulist">
+<ul>
+<li>
+<p><strong>スループットの平均値はウォームアップの問題を隠します。</strong> ピークパフォーマンスに達するまでの時間は別の次元の指標です。定常状態で優れたスループットを発揮するアプリケーションでも、そこに達するまでに数分かかる場合や、決して到達しない場合があります。</p>
+</li>
+<li>
+<p><strong>C2 コンパイラーは CPU 時間を必要とします。</strong> 同じコアに対してあまりに多くのスレッドが競合すると、C2 スレッドがプリエンプトされます。その結果、アプリケーションはより長い時間、低速なコードを実行することになります。</p>
+</li>
+<li>
+<p><strong>仮想スレッドは効果的です。</strong> CPU 上で動作するスレッド数を減らすことで、コンパイラーにより多くのスケジューリング時間を残すことができます。どちらのフレームワークも、仮想スレッドを使用するとウォームアップが速くなります。</p>
+</li>
+<li>
+<p><strong>軽量なリクエスト処理は助けになります。</strong> Quarkus のワーカースレッドは、Spring のスレッドよりも 4 倍頻繁に自発的に CPU を譲り、非自発的なプリエンプションは 20 分の 1 です。これにより、コンパイラーが作業するためのスケジューリングの隙間が生まれます。</p>
+</li>
+<li>
+<p><strong>JDK 25 の Leyden のウォームアップは、 <a href="https://bugs.openjdk.org/browse/JDK-8386852">コンパイルポリシーのバグ</a> の影響を受けます。</strong> これが修正され、AOT コードコンパイル (<a href="https://openjdk.org/jeps/8335368">JEP ドラフト 8335368</a>) がリリースされるまで、Leyden のウォームアップの数値は代表的なものとみなすべきではありません。仮想スレッドを使用することで、失われたスループットを回復できます。</p>
+</li>
+<li>
+<p><strong>OS スケジューラーの重要性。</strong> EEVDF スケジューラーは競合下で C2 スレッドにより多くの CPU 時間を割り当て、ウォームアップのギャップを短縮します。スケジューリングアルゴリズムが、バックグラウンドのコンパイラースレッドの運命を左右します。</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_tools_and_data">ツールとデータ</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>すべてのデータは、 <a href="https://dev.java/learn/jvm/jfr/">JDK Flight Recorder</a>、 <a href="https://github.com/sysstat/sysstat">pidstat</a> (<code>-t -u -w</code>)、および <a href="https://github.com/Hyperfoil/Hyperfoil">Hyperfoil</a> を使用して収集されました。ベンチマーク、手法、およびデータは公開されています。 <a href="https://github.com/quarkusio/spring-quarkus-perf-comparison/issues/591">issue #591</a> および <a href="https://github.com/quarkusio/spring-quarkus-perf-comparison/issues/420">issue #420</a> を参照してください。ベンチマークコードは <a href="https://github.com/quarkusio/spring-quarkus-perf-comparison/tree/38345ca">コミット 38345ca</a> にあります。</p>
+</div>
+</div>
+</div>                    </div>
+                    <div class="width-12-12"><div class="share-page">
+  <a class="share-linkedin" href="https://www.linkedin.com/shareArticle?mini=true&url=https://quarkus.io/blog/when-the-jit-cant-keep-up/&title=Harder%2C%20Better%2C%20Faster%2C%20Stronger...%20Earlier%21" rel="nofollow" target="_blank" title="Share on LinkedIn">
+    <i class="fa-brands fa-linkedin fa-xl"></i>
+  </a>
+  <a class="share-x" href="https://x.com/intent/tweet?text=Harder%2C%20Better%2C%20Faster%2C%20Stronger...%20Earlier%21&url=https://quarkus.io/blog/when-the-jit-cant-keep-up/&via=quarkusio&related=quarkusio" rel="nofollow" target="_blank" title="Share on X">
+    <i class="fa-brands fa-square-x-twitter fa-xl"></i>
+  </a>
+  <a class="share-facebook" href="https://facebook.com/sharer.php?u=https://quarkus.io/blog/when-the-jit-cant-keep-up/" rel="nofollow" target="_blank" title="Share on Facebook">
+    <i class="fa-brands fa-square-facebook fa-xl"></i>
+  </a>
+  <a class="share-reddit" href="http://www.reddit.com/submit?url=https://quarkus.io/blog/when-the-jit-cant-keep-up/" onclick="window.open(this.href, 'pop-up', 'left=20,top=20,width=900,height=500,toolbar=1,resizable=0'); return false;" title="Share on Reddit" >
+    <i class="fa-brands fa-square-reddit fa-xl"></i>
+  </a>
+  <a class="share-email" href="mailto:?subject=Harder%2C%20Better%2C%20Faster%2C%20Stronger...%20Earlier%21&amp;body=Harder%2C%20Better%2C%20Faster%2C%20Stronger...%20Earlier%21%20https://quarkus.io/blog/when-the-jit-cant-keep-up/" title="Share via Email" >
+    <i class="fa-solid fa-envelope fa-xl"></i>
+  </a>
+</div>
+</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="post-page grid-wrapper">
+    <div class="width-8-12 width-12-12-m doc-content">
+        <script src="https://giscus.app/client.js"
+                data-repo="quarkusio/quarkus"
+                data-repo-id="MDEwOlJlcG9zaXRvcnkxMzk5MTQ5MzI="
+                data-category="Quarkus Blog/Website"
+                data-category-id="DIC_kwDOCFbutM4CAFFV"
+                data-mapping="og:title"
+                data-reactions-enabled="1"
+                data-emit-metadata="0"
+                data-theme="preferred_color_scheme"
+                data-lang="en"
+                crossorigin="anonymous"
+                async>
+        </script>
+    </div>
+</div>
+
+
+
+
+
+
+
+
+
+</div>
+
+<div class="content project-footer">
+  <div class="footer-section">
+    <div class="logo-wrapper">
+      <a href="/"><img loading="lazy" src="/assets/images/quarkus_logo_horizontal_rgb_reverse.svg" class="project-logo" title="Quarkus" alt="Quarkus"></a>
+    </div>
+  </div>
+  <div class="grid-wrapper">
+    <p class="grid__item width-3-12">Quarkus はオープンです。このプロジェクトのすべての依存関係は、<a href='https://www.apache.org/licenses/LICENSE-2.0' target='_blank'>Apache Software License 2.0</a> または互換性のあるライセンスの下で利用可能です。<i class='fab fa-creative-commons'></i><i class='fab fa-creative-commons-by'></i> <a href='https://creativecommons.org/licenses/by/3.0/' target='_blank'>CC by 3.0</a><br /><br />この Web サイトは Quarkus 上の <a href='https://iamroq.dev/' target='_blank'>Roq</a> で構築され、<a href='https://pages.github.com/' target='_blank'>GitHub Pages</a> でホストされており、完全にオープンソースです。改善にご協力いただける場合は、<a href='https://github.com/quarkusio/quarkusio.github.io' target='_blank'>Web サイトをフォーク</a>して成果を見せてください。</p>
+
+      <div class="width-1-12 project-links">
+        <span>ナビゲーション</span>
+        <ul class="footer-links">
+            <li><a href="/" target="_blank">ホーム</a></li>
+            <li><a href="/about" target="_blank">Quarkusについて</a></li>
+            <li><a href="/blog" target="_blank">ブログ</a></li>
+            <li><a href="/insights" target="_blank">ポッドキャスト</a></li>
+            <li><a href="/events" target="_blank">イベント</a></li>
+            <li><a href="/newsletter" target="_blank">ニュースレター</a></li>
+            <li><a href="/userstories" target="_blank">ユーザーストーリー</a></li>
+            <li><a href="https://github.com/orgs/quarkusio/projects/13/views/1" target="_blank">ロードマップ</a></li>
+            <li><a href="/releases" target="_blank">リリース</a></li>
+            <li><a href="/security" target="_blank">セキュリティ&nbsp;ポリシー</a></li>
+            <li><a href="/usage" target="_blank">使用方法</a></li>
+            <li><a href="/brand" target="_blank">ブランド</a></li>
+            <li><a href="/desktopwallpapers" target="_blank">壁紙</a></li>
+            <li><a href="https://www.redhat.com/en/about/privacy-policy" target="_blank">プライバシーポリシー</a></li>
+            <li><a href="/sitemap" target="_blank">サイトマップ</a></li>
+        </ul>
+      </div>
+      <div class="width-1-12 project-links">
+        <span>フォローする</span>
+        <ul class="footer-links">
+            <li><a href="https://x.com/quarkusio" target="_blank">X</a></li>
+            <li><a href="https://bsky.app/profile/quarkus.io" target="_blank">Bluesky</a></li>
+            <li><a rel="me" href="https://fosstodon.org/@quarkusio" target="_blank">Mastodon</a></li>
+            <li><a href="https://www.threads.com/@quarkusio" target="_blank">Threads</a></li>
+            <li><a href="https://www.facebook.com/quarkusio" target="_blank">Facebook</a></li>
+            <li><a href="https://www.linkedin.com/company/quarkusio/" target="_blank">Linkedin</a></li>
+            <li><a href="https://www.youtube.com/channel/UCaW8QG_QoIk_FnjLgr5eOqg" target="_blank">Youtube</a></li>
+            <li><a href="https://www.tiktok.com/@quarkusio" target="_blank">TikTok</a></li>
+            <li><a href="https://www.instagram.com/quarkusio" target="_blank">Instagram</a></li>
+            <li><a href="https://github.com/quarkusio" target="_blank">GitHub</a></li>
+        </ul>
+      </div>
+      <div class="width-2-12 project-links">
+        <span>ヘルプ</span>
+        <ul class="footer-links">
+            <li><a href="/support" target="_blank">サポート</a></li>
+            <li><a href="/guides" target="_blank">ガイド</a></li>
+            <li><a href="/faq" target="_blank">FAQ</a></li>
+            <li><a href="/get-started" target="_blank">入門</a></li>
+            <li><a href="https://stackoverflow.com/questions/tagged/quarkus" target="_blank">Stack Overflow</a></li>
+            <li><a href="https://github.com/quarkusio/quarkus/discussions" target="_blank">ディスカッション</a></li>
+            <li><a href="https://groups.google.com/forum/#!forum/quarkus-dev" target="_blank">開発メーリングリスト</a></li>
+            <li><a href="https://stats.uptimerobot.com/ze1PfweT2p" target="_blank">Quarkus サービスステータス</a></li>
+        </ul>
+      </div>
+      <div class="width-1-12 project-links">
+        <span>言語</span>
+        <ul class="footer-links">
+            <li><a href=" https://quarkus.io/ " target="_blank">English</a></li>
+            <li><a href="https://pt.quarkus.io/" target="_blank">ポルトガル語 &nbsp;(ブラジル)</a></li>
+            <li><a href=" https://es.quarkus.io/ " target="_blank">Español</a></li>
+            <li><a href="https://cn.quarkus.io/" target="_blank">简体中文</a></li>
+            <li><a href=" https://ja.quarkus.io/ " target="_blank">日本語</a></li>
+        </ul>
+      </div>
+
+      <div class="width-4-12 more-links">
+        <span>Quarkusはコミュニティプロジェクトで構成されています</span>
+        <ul class="footer-links">
+            <li><a href="https://vertx.io/" target="_blank">Eclipse Vert.x</a></li>
+            <li><a href="https://smallrye.io" target="_blank">SmallRye</a></li>
+            <li><a href="https://hibernate.org" target="_blank">Hibernate ORM</a></li>
+            <li><a href="https://netty.io" target="_blank">Netty</a></li>
+            <li><a href="https://resteasy.github.io" target="_blank">RESTEasy</a></li>
+            <li><a href="https://camel.apache.org" target="_blank">Apache Camel</a></li>
+            <li><a href="https://microprofile.io" target="_blank">Eclipse MicroProfile</a></li>
+            <li><a href="https://code.quarkus.io/" target="_blank">その他多数...</a></li>
+        </ul>
+      </div>
+  </div>
+</div>
+<div class="content cf-footer">
+  <div class="flexcontainer">
+    <div class="cf-logo">
+      <a class="cf-logo" href="https://www.commonhaus.org/" target="_blank"><img loading="lazy" src="https://raw.githubusercontent.com/commonhaus/artwork/main/foundation/brand/svg/CF_logo_horizontal_single_reverse.svg" alt="Commonhaus Foundation のロゴ"/></a>
+    </div>
+    <div class="license">
+      Copyright © <a href="/">Quarkus</a>. All rights
+reserved. 商標の詳細については、<a
+href="https://www.commonhaus.org/policies/trademark-policy/">商標ポリシー</a> および
+<a href="https://www.commonhaus.org/trademarks/">商標リスト</a>
+をご確認ください。第三者の商標はそれぞれの所有者に帰属し、ここでの言及はいかなる承認や提携を唆すものではありません。
+    </div>
+  </div>
+</div>
+
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/2.1.4/jquery.min.js" integrity="sha384-8gBf6Y4YYq7Jx97PIqmTwLPin4hxIzQw5aDmUg/DDhul9fFpbbLcLh3nTIIDJKhx" crossorigin="anonymous"></script>
+<script type="text/javascript" src="/assets/javascript/mobile-nav.js"></script>
+<script type="text/javascript" src="/assets/javascript/scroll-down.js"></script>
+<script src="/guides/javascript/config.js" type="text/javascript"></script>
+<script src="/assets/javascript/guides-version-dropdown.js" type="text/javascript"></script>
+<script src="/assets/javascript/guide-nav-drawer.js" type="text/javascript"></script>
+<script src="/assets/javascript/guide-toc-scroll.js" type="text/javascript"></script>
+<script src="/assets/javascript/back-to-top.js" type="text/javascript"></script>
+<script src="/assets/javascript/clipboard.min.js" type="text/javascript"></script>
+<script src="/assets/javascript/copy.js" type="text/javascript"></script>
+<script src="/assets/javascript/asciidoc-tabs.js" type="text/javascript"></script>
+<script src="/assets/javascript/future-date.js" type="text/javascript"></script>
+<script src="/assets/javascript/randomize.js" type="text/javascript"></script>
+<script src="/assets/javascript/time.js" type="text/javascript"></script>
+</body>
+
+</html>

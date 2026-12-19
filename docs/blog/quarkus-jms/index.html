@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+
+
+
+    <title>Quarkus JMS: typed destinations, listeners and XA without the boilerplate - Quarkus</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="
+  connect-src 'self' https://analytics.ossupstream.org/ https://search.quarkus.io https://ajax.googleapis.com;
+  script-src 'self' 'unsafe-inline' 'unsafe-eval'
+      
+      https://app.requestly.io/
+      jsonip.com
+      https://ajax.googleapis.com
+      https://use.fontawesome.com
+      http://www.youtube.com
+      https://giscus.app
+      https://analytics.ossupstream.org/
+      https://app.mailjet.com;
+
+  style-src 'self' https://fonts.googleapis.com https://use.fontawesome.com;
+  img-src 'self' * data:;
+  media-src 'self';
+  frame-src https://www.youtube.com https://player.restream.io https://app.mailjet.com http://xy0p2.mjt.lu https://mj.quarkus.io https://giscus.app;
+  base-uri 'none';
+  object-src 'none';
+  form-action 'none';
+  font-src 'self' https://use.fontawesome.com https://fonts.gstatic.com;" />
+    <script src="/assets/javascript/highlight.pack.js" type="text/javascript"></script>
+    <meta name="description" content="Quarkus JMS brings typed destinations, annotation-driven listeners, XA transactions and a Reactive Messaging connector to JMS applications on Quarkus 4.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@QuarkusIO">
+    <meta name="twitter:creator" content="@QuarkusIO">
+    <meta property="og:url" content="https://quarkus.io/blog/quarkus-jms/" />
+    <meta property="og:title" content="Quarkus JMS: typed destinations, listeners and XA without the boilerplate" />
+    <meta property="og:description" content="Quarkus JMS brings typed destinations, annotation-driven listeners, XA transactions and a Reactive Messaging connector to JMS applications on Quarkus 4." />
+    <meta property="og:image" content="https://quarkus.io/assets/images/quarkus_card.png" />
+    <link rel="canonical" href="https://quarkus.io/blog/quarkus-jms/">
+    <link rel="shortcut icon" type="image/png" href="/favicon.ico" >
+    <link rel="stylesheet" href="/guides/stylesheet/config.css" />
+    <script type="module" src="/static/bundle/app-UNQQD6ED.js"></script>
+      <link rel="stylesheet" href="/static/bundle/app-VY37EJVP.css" />
+    <link rel="stylesheet" href="https://use.fontawesome.com/releases/v6.5.2/css/all.css" crossorigin="anonymous">
+    <link rel="alternate" type="application/rss+xml"  href="/feed.xml" title="Quarkus - Supersonic Subatomic Java">
+
+  <!-- SEO ALTERNATES -->
+  <link rel="alternate" type="text/markdown" href="https://quarkus.io/blog/quarkus-jms/index.md" />
+    <script src="/assets/javascript/hl.js" type="text/javascript"></script>
+    <link rel="alternate" hreflang="x-default" href="https://quarkus.io/" />
+    <script src="/assets/javascript/tracking.js"></script>
+    <script src="/assets/javascript/colormode.js" type="text/javascript"></script>
+
+</head>
+
+<body class="post">
+
+<div class="nav-wrapper">
+  <div class="grid-wrapper">
+    <div class="width-12-12">
+      <input type="checkbox" id="checkbox" />
+      <nav id="main-nav" class="main-nav">
+        <div class="logo-wrapper">
+           <a href="/"><img src="/assets/images/quarkus_logo_horizontal_rgb_600px_reverse.webp" class="project-logo" title="Quarkus" alt="Quarkus"></a>
+        </div>
+    <label class="nav-toggle" for="checkbox"> <i class="fa fa-bars"></i>
+</label>
+    <ul id="menu" class="menu">
+      <li class="dropdown">
+        <span>Why<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/about" class="">QUARKUS とは?</a></li>
+          <li><a href="/developer-joy" class="">開発者の喜び</a></li>
+          <li><a href="/performance" class="">パフォーマンス</a></li>
+          <li><a href="/kubernetes-native" class="">KUBERNETES ネイティブ</a></li>
+          <li><a href="/standards" class="">標準</a></li>
+          <li><a href="/versatility" class="">多用性</a></li>
+          <li><a href="/container-first" class="">コンテナーファースト</a></li>
+          <li class="tertiarydropdown">
+            <span>SPRING をお使いですか?<i class="fas fa-chevron-down"></i></span>
+            <ul class="tertiarymenu">
+              <li><a href="/spring" class="">SPRING オーバービュー</a></li>
+              <li><a href="/spring/migrate/" class="">QUARKUS への移行</a></li>
+            </ul>
+          </li>
+          <li class="tertiarydropdown">
+            <span>AI<i class="fas fa-chevron-down"></i></span>
+            <ul class="tertiarymenu">
+              <li><a href="/ai" class="">AI オーバービュー</a></li>
+              <li><a href="/java-for-ai" class="">AI のための JAVA</a></li>
+              <li><a href="/quarkus-for-ai" class="">なぜ AI に QUARKUS か</a></li>
+              <li><a href="/ai-blueprints" class="">AI ブループリント</a></li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+      <li class="dropdown">
+        <span>Learn<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/get-started" class="">はじめる</a></li>
+          <li><a href="/guides" class="">ドキュメント</a></li>
+          <li><a href="/releases/" class="">リリース</a></li>
+          
+          <!-- Note that quarkus.io is hardcoded here, because the almanac is served from quarkusio/almanac, not by this site (nor by its pt, es, cn and ja sites) -->
+<li><a href="https://quarkus.io/almanac/" class="">リリース年鑑</a></li>
+          <li><a href="/userstories/" class="">ユーザーストーリー</a></li>  
+          <li><a href="/qtips" class="">"Q" TIP ビデオ</a></li>          
+          <li><a href="/books" class="">書籍</a></li>
+          <li><a href="/workshops" class="">ワークショップ</a></li>
+          </ul>
+      </li>
+      <li class="dropdown">
+        <span>Extensions<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          
+          <!-- Note that quarkus.io is hardcoded here, because it is the only url which supports extensions -->
+<li><a href="https://quarkus.io/extensions/" class="">エクステンションを探す</a></li>
+          <li><a href="/faq/#what-is-a-quarkus-extension" class="">エクステンションを使う</a></li>
+          <li><a href="/guides/writing-extensions" class="">エクステンションを作る</a></li>
+          <li><a href="https://hub.quarkiverse.io" class="">エクステンションを共有する</a></li>
+        </ul>
+      </li>
+      <li class="dropdown">
+        <span>Community<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/support/" class="">サポート</a></li>
+          <li><a href="/blog" class="active">ブログ</a></li>
+          <li><a href="/discussion" class="">ディスカッション</a></li>
+          <li><a href="/working-groups" class="">ワーキンググループ</a></li>
+          <li><a href="/insights" class="">ポッドキャスト</a></li>
+          <li><a href="/events" class="">イベント</a></li>
+          <li><a href="/newsletter" class="">ニュースレター</a></li>
+          <li><a href="https://github.com/orgs/quarkusio/projects/13/views/1" class="">ロードマップ</a></li>
+          <li><a href="/benefactors" class="">ベネファクター</a></li>
+          </ul>
+      </li>
+      <li>
+        <a href="https://code.quarkus.io" class="button-cta secondary
+white">コーディングを始める</a>
+      </li>
+      <li class="dropdown">
+        <span><i class="fas fa-globe langicon"></i><i class="fas
+fa-chevron-down"></i></span>
+        <ul class="submenu">
+          <li><a href="https://quarkus.io/blog/quarkus-jms/" >公式 (英語)</a></li>
+          <li><a href="https://pt.quarkus.io/blog/quarkus-jms/">PORTUGUÊS (BR)</a></li>
+          <li><a href="https://es.quarkus.io/blog/quarkus-jms/">ESPAÑOL</a></li>
+          <li><a href="https://cn.quarkus.io/blog/quarkus-jms/">简体中文</a></li>
+          <li><a href="https://ja.quarkus.io/blog/quarkus-jms/">日本語</a></li>
+          </ul>
+      </li>
+      <li>
+        <button type="button" class="modeswitcher" id='theme-toggle'><i class="fas
+fa-sun" aria-hidden="true"></i><i class="fas fa-moon"
+aria-hidden="true"></i><i class="fas fa-cog"
+aria-hidden="true"></i></button>
+      </li>
+    </ul>
+      </nav>
+    </div>
+  </div>
+</div>
+<div class="content">
+<div class="full-width-breadcrumb-bg align-self">
+    <div class="width-12-12">
+        <p class="returnlink"><a href="/blog">Blog</a> <i class="fas fa-chevron-right"></i> Quarkus JMS: typed destinations, listeners and XA without the boilerplate</p>
+    </div>
+</div>
+
+<div class="post-page grid-wrapper">
+    <div class="width-8-12 width-12-12-m doc-content">
+        <div class="grid-wrapper">
+            <div class="width-12-12">
+                <div class="post-date">
+                    December 01, 2026
+                    <span class="tags"><a href="/blog/tag/extension">#extension</a><a href="/blog/tag/jms">#jms</a><a href="/blog/tag/messaging">#messaging</a></span>
+                </div>
+                <h1 class="post-title">Quarkus JMS: typed destinations, listeners and XA without the boilerplate</h1>
+                <div class="grid-wrapper">
+                    <div class="width-12-12 byline-wrapper">
+                        <div class="byline">
+                            
+                            <img class="headshot" src="https://www.gravatar.com/avatar/57e8c0ac064865b627d836884da689b1" alt="Ozan Günalp avatar">
+                            <a href="/author/ozangunalp">Ozan Günalp</a>
+                        </div>
+                    </div>
+                    <div class="width-12-12">
+<div class="sect1">
+<h2 id="_what_jms_on_quarkus_leaves_to_you_today">現在の Quarkus JMS における課題</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>現在、Quarkus で JMS を使用する場合、提供されるのは <code>ConnectionFactory</code> 程度であり、それ以外に多くのものはありません。コンテキストやセッションの作成、<code>receive()</code> ループによるコンシューマースレッドの実行、障害後の再接続、ペイロードの変換などはすべてアプリケーションに任されています。XA トランザクションを連携させるには、JMS セッション、プールされた JMS、Narayana、そしてコンシューマー側のリソースアダプターを組み合わせる必要があります。</p>
+</div>
+<div class="paragraph">
+<p><code>ConnectionFactory</code> のみを使用した最小限の注文コンシューマーの例を以下に示します。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">@ApplicationScoped
+public class OrderConsumer implements Runnable {
+
+    @Inject
+    ConnectionFactory connectionFactory;
+
+    @Inject
+    ObjectMapper mapper;
+
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private volatile boolean running = true;
+
+    void onStart(@Observes StartupEvent ev) {
+        executor.submit(this);
+    }
+
+    void onStop(@Observes ShutdownEvent ev) {
+        running = false;
+        executor.shutdown();
+    }
+
+    @Override
+    public void run() {
+        try (JMSContext context = connectionFactory.createContext(JMSContext.AUTO_ACKNOWLEDGE)) {
+            JMSConsumer consumer = context.createConsumer(context.createQueue("orders"));
+            while (running) {
+                Message message = consumer.receive(1000);
+                if (message == null) {
+                    continue;
+                }
+                Order order = mapper.readValue(message.getBody(String.class), Order.class);
+                process(order, message.getStringProperty("category"));
+            }
+        } catch (JMSException | JsonProcessingException e) {
+            // From here on, nothing consumes "orders" until the application restarts
+            Log.error("Order consumer stopped", e);
+        }
+    }
+
+    void process(Order order, String category) {
+        Log.infof("Processing %s order %s", category, order.id());
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>これだけで約 40 行ありますが、まだ本番環境で使える状態ではありません。単一のコンシューマースレッドで動作しており、ブローカーの再起動時に再接続せず、1 つの不正なメッセージで消費が永久に止まり、シャットダウン時に処理中のメッセージを待ちません。これらの各要素は、すべてのアプリケーションで記述、テスト、保守が必要な追加コードとなります。</p>
+</div>
+<div class="paragraph">
+<p>Quarkus JMS を使用すると、同じコンシューマーは以下のようになります。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">@ApplicationScoped
+public class OrderConsumer {
+
+    @JmsListener("orders")
+    void process(Order order, @JmsHeader("category") String category) {
+        Log.infof("Processing %s order %s", category, order.id());
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>エクステンションがコンシューマーワーカーを起動し、JSON ペイロードを変換し、接続障害後の再接続を行い、シャットダウン時に処理中のメッセージを待機します。</p>
+</div>
+<div class="paragraph">
+<p>このリスナーは、Quarkus 4 向けの新しい Quarkiverse エクステンションである <a href="https://docs.quarkiverse.io/quarkus-jms/dev/index.html">Quarkus JMS</a> の一部です。エクステンションの残りの部分は、送信および受信用の型付けされた宛先、Narayana を介した XA トランザクション、OpenTelemetry、Micrometer、ヘルスチェックとの統合など、残りの配線処理を担当します。</p>
+</div>
+<div class="paragraph">
+<p>どの部分を使用するかは、アプリケーションによって異なります。</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>直接的な JMS セマンティクスを使用したい場合や、既存の JMS または Jakarta EE コードを移行する場合は、<code>JmsQueue&lt;T&gt;</code>、<code>JmsTopic&lt;T&gt;</code>、および <code>@JmsListener</code> を使用します。</p>
+</li>
+<li>
+<p>アプリケーションが Quarkus Messaging チャネル (<code>@Incoming</code> / <code>@Outgoing</code>) で構築されている場合は、<code>smallrye-jms</code> コネクターを使用します。</p>
+</li>
+<li>
+<p>Spring JMS を使用したアプリケーションから移行し、同じ API を維持したい場合は、<code>quarkus-spring-jms</code> を使用します。</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_where_quarkus_jms_fits_next_to_the_existing_jms_extensions">既存の JMS エクステンションにおける Quarkus JMS の位置付け</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Quarkus の JMS サポートは複数のエクステンションに分かれており、それらはすべて <code>ConnectionFactory</code> レベルで動作します。<code>quarkus-artemis-jms</code> と <code>quarkus-qpid-jms</code> は Apache Artemis および AMQP 1.0 ブローカー用のクライアントを提供し、<code>quarkus-pooled-jms</code> は接続プーリングを追加し、<code>quarkus-ironjacamar</code> は MDB スタイルのエンドポイント用に JCA リソースアダプターを実行します。IBM MQ などの他のプロバイダーの場合は、自分で <code>ConnectionFactory</code> Bean を作成します。</p>
+</div>
+<div class="paragraph">
+<p>Quarkus JMS は、使用している <code>ConnectionFactory</code> の上位に位置し、セッション管理、ペイロード変換、およびリスナーのライフサイクルを処理します。</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="quarkus-jms-stack.webp" alt="Quarkus JMS stack: three APIs on a shared runtime, optional pooled JMS and IronJacamar, and the providers that supply the ConnectionFactory">
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_getting_started_with_typed_destinations_and_jmslistener">型付けされた宛先と @JmsListener 入門</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Quarkus JMS には Quarkus 4.0 以降が必要です。JMS プロバイダー (例: <code>quarkus-artemis-jms</code>) と一緒にエクステンションを追加します。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-xml hljs" data-lang="xml">&lt;dependency&gt;
+    &lt;groupId&gt;io.quarkiverse.jms&lt;/groupId&gt;
+    &lt;artifactId&gt;quarkus-jms&lt;/artifactId&gt;
+    &lt;version&gt;0.4.1&lt;/version&gt;
+&lt;/dependency&gt;</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code>quarkus-artemis-jms</code> を使用すると、Dev Services が Artemis ブローカーを起動して <code>ConnectionFactory</code> を設定するため、他に設定する必要はありません。</p>
+</div>
+<div class="paragraph">
+<p>このポストの例では、2 つのレコードを交換します。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">public record Order(String id, String category) {
+}
+
+public record OrderEvent(String orderId, String status) {
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>注文をキューに送信する REST エンドポイントを以下に示します。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">import jakarta.inject.Inject;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+
+import io.quarkiverse.jms.JmsQueue;
+import io.smallrye.common.annotation.Identifier;
+
+@Path("/orders")
+public class OrderResource {
+
+    @Inject
+    @Identifier("orders")
+    JmsQueue&lt;Order&gt; orders;
+
+    @POST
+    public void placeOrder(Order order) {
+        orders.message(order)
+              .property("category", order.category())
+              .send();
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>宛先をインジェクトするには、<code>@Identifier</code> で修飾します。インジェクトされた宛先は型安全です。ジェネリックパラメーターによって送受信両方のペイロード型が決定され、オブジェクトは Jackson を使用して JSON との間で変換されます。</p>
+</div>
+<div class="paragraph">
+<p>導入部で紹介したリスナーは、ログを記録する以上のことが可能です。このバージョンでは、負荷に応じてコンシューマーをスケーリングし、結果をパブリッシュします。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">import jakarta.enterprise.context.ApplicationScoped;
+
+import io.quarkiverse.jms.JmsHeader;
+import io.quarkiverse.jms.JmsListener;
+import io.quarkiverse.jms.SendTo;
+import io.quarkus.logging.Log;
+
+@ApplicationScoped
+public class OrderProcessor {
+
+    @JmsListener(value = "orders", concurrency = 2, maxConcurrency = 8)
+    @SendTo("order-events")
+    public OrderEvent process(Order order, @JmsHeader("category") String category) {
+        Log.infof("Processing %s order %s", category, order.id());
+        return new OrderEvent(order.id(), "accepted");
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>アノテーションのない最初のパラメーターはメッセージペイロードであり、<code>@JmsHeader</code> でアノテーションされたパラメーターはメッセージプロパティーを受け取ります。<code>concurrency</code> と <code>maxConcurrency</code> を使用すると、既存のコンシューマーがすべてビジーなときに追加のコンシューマーが生成され、アイドル状態になると削除されます。<code>@SendTo</code> アノテーションは、戻り値を別の宛先に送信します。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_consume_write_to_the_database_and_send_in_one_xa_transaction">単一の XA トランザクション内での消費、データベースへの書き込み、および送信</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>XA トランザクションは、JMS メッセージの消費を、データベースなどの他の XA リソースと単一のアトミックなトランザクションとして調整します。XA には、プロバイダーからの <code>XAConnectionFactory</code> と <code>quarkus-narayana-jta</code> エクステンションが必要です。Artemis の場合は、接続ファクトリーとデータソースで XA を有効にします。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">quarkus.artemis.xa-enabled=true
+quarkus.datasource.jdbc.transactions=xa</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><a href="https://docs.quarkiverse.io/quarkus-jms/dev/providers.html">JMS プロバイダーのページ</a> に、他のプロバイダーの同等の設定が記載されています。</p>
+</div>
+<div class="paragraph">
+<p>次に、リスナーの応答確認モードを <code>XA</code> に設定します。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.persistence.EntityManager;
+
+import io.quarkiverse.jms.JmsClient;
+import io.quarkiverse.jms.JmsListener;
+
+@ApplicationScoped
+public class OrderValidator {
+
+    @Inject
+    EntityManager em;
+
+    @Inject
+    JmsClient jms;
+
+    @JmsListener(value = "incoming-orders", acknowledge = JmsListener.AcknowledgeMode.XA)
+    public void validate(Order order) {
+        em.persist(new AuditLog("validated", order.id()));
+        jms.queue("validated-orders").send(order);
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code>JmsClient</code> は、実行時に動的に宛先にアクセスするためのインジェクト可能なサービスであり、前述の <code>JmsQueue</code> や <code>JmsTopic</code> と同じインスタンスを返します。<code>AuditLog</code> は JPA エンティティーです。メソッドが失敗した場合、メッセージは <code>incoming-orders</code> に残り、インサートはロールバックされ、<code>validated-orders</code> には何も送信されません。</p>
+</div>
+<div class="paragraph">
+<p>その後、ブローカーは独自の再配信ポリシーに従ってメッセージを再配信します。常に失敗するメッセージが永久に再配信されるのを防ぐには、ブローカーに再配信制限とデッドレターアドレスを設定します。 <a href="https://docs.quarkiverse.io/quarkus-jms/dev/quarkus-jms.html">エクステンションのドキュメント</a> では、<code>JmsListenerErrorHandler</code> Bean を使用したアプリケーションからのデッドレタールーティングについても説明しています。</p>
+</div>
+<div class="paragraph">
+<p><code>@RunOnVirtualThread</code> でアノテーションされたリスナーメソッドは、ワーカーレッドプールの代わりに仮想スレッドで実行されます。これは、データベース呼び出しや HTTP リクエストなどのブロッキング I/O に便利です。XA および <code>maxConcurrency</code> と組み合わせることで、複数のメッセージがそれぞれ独自の仮想スレッドとトランザクションで並行して処理されます。上記の <code>OrderValidator</code> では、<code>io.smallrye.common.annotation.RunOnVirtualThread</code> アノテーションを 1 つ追加するだけです。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">@JmsListener(value = "incoming-orders", acknowledge = JmsListener.AcknowledgeMode.XA, maxConcurrency = 16)
+@RunOnVirtualThread
+public void validate(Order order) {
+    em.persist(new AuditLog("validated", order.id()));
+    jms.queue("validated-orders").send(order);
+}</code></pre>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_why_not_pooled_jms_and_transactional">pooled JMS と @Transactional を使用しない理由</h3>
+<div class="paragraph">
+<p>Quarkus JMS が登場する前、XA を利用する通常の方法は、<code>quarkus.pooled-jms.transaction=xa</code> を指定した <code>quarkus-pooled-jms</code> を使用することでした。プールはそのセッションを現在の JTA トランザクションに登録するため、<code>JMSContext</code> を作成する <code>@Transactional</code> メソッドはそのトランザクションの一部として送受信を行います。</p>
+</div>
+<div class="paragraph">
+<p>これは送信に関してはうまく機能します。難しくなるのは消費です。<code>@Transactional</code> を付与できるリスナーが存在しないため、独自の <code>receive()</code> ループを実行して各トランザクションを手動で境界設定するか、IronJacamar を使用して JCA リソースアダプターをデプロイする必要があります。Quarkus JMS を使用すると、リスナー自体がトランザクションの境界となり、同じ XA サポートが独自の <code>@Transactional</code> メソッド内の <code>JmsClient</code> 呼び出しにも適用されます。</p>
+</div>
+<div class="paragraph">
+<p>2 つの XA モデルを混在させることはできません。Quarkus JMS は <code>XAConnectionFactory</code> を介してセッションを直接登録するため、XA リスナーと並行して <code>quarkus-pooled-jms</code> を保持する場合は、<code>quarkus.pooled-jms.transaction=disabled</code> を設定し、プールには接続の管理のみを行わせてください。</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_tracing_health_checks_and_fault_tolerance_on_listeners">リスナーにおけるトレース、ヘルスチェック、およびフォールトトレランス</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Quarkus JMS は、他の Quarkus エクステンションが存在する場合にそれらと統合されます。</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><code>quarkus-opentelemetry</code> や <code>quarkus-micrometer</code> などのオブザーバビリティエクステンションを使用すると、送受信およびリスナーの呼び出しのトレースやタイミング測定が可能になります。トレースコンテキストはメッセージプロパティーで伝播されます。</p>
+</li>
+<li>
+<p><code>quarkus-smallrye-health</code> が利用可能な場合、readiness check によりリスナーが接続されているかどうかが報告されます。</p>
+</li>
+<li>
+<p><code>quarkus-smallrye-fault-tolerance</code> が利用可能な場合、<code>@Retry</code>、<code>@CircuitBreaker</code>、<code>@Fallback</code> などのフォールトトレランスアノテーションがリスナーメソッドで動作します。</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>セッションプーリング、リクエスト・リプライ、キューブラウジング、恒久サブスクリプション、セレクター、デッドレタールーティング、実行時のリスナー登録、グレースフルシャットダウンなどの他の機能については、 <a href="https://docs.quarkiverse.io/quarkus-jms/dev/index.html">エクステンションのドキュメント</a> を参照してください。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_the_quarkus_messaging_connector_now_tested_with_quarkus">Quarkus でテストされるようになった Quarkus Messaging コネクター</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><code>@Incoming</code> / <code>@Outgoing</code> チャネル用の <code>smallrye-jms</code> コネクターは SmallRye Reactive Messaging に由来するものですが、これまで Quarkus はそのためのエクステンションを提供していませんでした。このプロジェクトの一部である新しい <code>quarkus-messaging-jms</code> エクステンションは、Quarkus と互換性があり、Quarkus でテストされた Quarkus エクステンションにしています。SmallRye のアーティファクトを直接追加してコネクターを使用していた場合は、<code>io.quarkiverse.jms:quarkus-messaging-jms</code> に置き換えてください。</p>
+</div>
+<div class="paragraph">
+<p>また、コネクターにはローカルおよび XA トランザクション ( <code>transaction-mode</code> 属性で選択) と、<code>fail</code>、<code>ignore</code>、<code>dead-letter-queue</code> などの障害戦略も追加されました。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_supported_jms_providers">サポートされている JMS プロバイダー</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Quarkus JMS は、<code>ConnectionFactory</code> Bean を公開するあらゆるプロバイダーで動作します。Apache Artemis に加えて、以下でテストされています。</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Apache ActiveMQ Classic</p>
+</li>
+<li>
+<p><code>quarkus-qpid-jms</code> を介した AMQP 1.0 ブローカー</p>
+</li>
+<li>
+<p>IBM MQ</p>
+</li>
+<li>
+<p>RabbitMQ</p>
+</li>
+<li>
+<p>Amazon SQS および Oracle AQ (JMS 1.1 のみを実装しており、XA をサポートしない互換モードを介して動作)</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p><a href="https://docs.quarkiverse.io/quarkus-jms/dev/providers.html">JMS プロバイダーのページ</a> に、それぞれの設定方法が記載されています。</p>
+</div>
+<div class="paragraph">
+<p>Quarkus JMS は、JMS クライアントが対応していれば、ネイティブ実行ファイルでも動作します。<code>quarkus-artemis-jms</code> と <code>quarkus-qpid-jms</code> はどちらもネイティブコンパイルをサポートしています。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_using_quarkus_jms_with_pooled_jms_ironjacamar_and_camel">pooled JMS、IronJacamar、および Camel との Quarkus JMS の使用</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Quarkus JMS はデフォルトの CDI <code>ConnectionFactory</code> Bean、または <code>@Identifier</code> で修飾された名前付き Bean を使用するため、すでに使用しているエクステンションの上で動作します。</p>
+</div>
+<div class="paragraph">
+<p>複数の接続や JMX モニタリングが必要な場合は、<code>quarkus-pooled-jms</code> を追加します。その場合、組み込みのセッションプールは自動的に無効になります。XA リスナーも使用する場合は、上記の XA セクションで説明したように <code>quarkus.pooled-jms.transaction=disabled</code> を設定してください。</p>
+</div>
+<div class="paragraph">
+<p><code>quarkus-ironjacamar</code> が存在する場合、<code>@ResourceEndpoint</code> でアノテーションされたクラスの <code>@JmsListener</code> メソッドは、デフォルトのポーリングコンシューマーの代わりに JCA リソースアダプターを介してアクティブ化されます。Camel Quarkus のルートは影響を受けず、同じ <code>ConnectionFactory</code> を共有できます。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_migrating_to_quarkus_jms">Quarkus JMS への移行</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>アプリケーションですでに <code>ConnectionFactory</code> を介して JMS を使用している場合、 <a href="https://docs.quarkiverse.io/quarkus-jms/dev/migration.html">移行ガイド</a> に、コンテキスト、セッション、コンシューマースレッドを管理するコードを <code>JmsQueue</code> および <code>@JmsListener</code> に置き換える方法が示されています。また、JCA メッセージエンドポイントの <code>@JmsListener</code> への移行についても説明しています。</p>
+</div>
+<div class="sect2">
+<h3 id="_spring_jms_compatibility">Spring JMS の互換性</h3>
+<div class="paragraph">
+<p><code>quarkus-spring-jms</code> モジュールを使用すると、Quarkus アプリケーションで Spring JMS API を使用できます。ビルド時に Spring の <code>@JmsListener</code>、<code>@SendTo</code>、<code>@Header</code>、<code>JmsClient</code>、<code>JmsResponse</code> を Quarkus JMS の同等のものにマッピングするため、既存の Spring リスナーの変更は最小限で済みます。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">import jakarta.enterprise.context.ApplicationScoped;
+
+import org.springframework.jms.annotation.JmsListener;
+import org.springframework.messaging.handler.annotation.Header;
+import org.springframework.messaging.handler.annotation.SendTo;
+
+@ApplicationScoped
+public class OrderListener {
+
+    @JmsListener(destination = "orders", concurrency = "3-5")
+    @SendTo("order-events")
+    public OrderEvent process(Order order, @Header("category") String category) {
+        return new OrderEvent(order.id(), "processed");
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>コンテナーファクトリーは、<code>@Bean</code> 定義の代わりに <code>application.properties</code> で設定します。セッションプーリング、トランザクション、トレース、メトリクス、ヘルスチェックは、Spring のアノテーションが付いたリスナーにも適用されます。詳細は、 <a href="https://docs.quarkiverse.io/quarkus-jms/dev/spring-jms.html">Spring JMS 互換性ガイド</a> を参照してください。</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_known_limitations_in_the_preview">プレビュー版における既知の制限事項</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Quarkus JMS はプレビュー段階です。実験的なものであり、安定版と宣言する前にフィードバックを待っています。採用する前に、以下の点に注意してください。</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>API や設定プロパティーは、フィードバックに基づいてリリース間で変更される可能性があります。</p>
+</li>
+<li>
+<p>XA には <code>XAConnectionFactory</code> が必要であり、Amazon SQS や Oracle AQ で使用される JMS 1.1 互換モードでは利用できません。</p>
+</li>
+<li>
+<p>XA リスナーは、<code>quarkus-pooled-jms</code> の XA 登録とは連携しません。両方を使用する場合は <code>quarkus.pooled-jms.transaction=disabled</code> を設定してください。</p>
+</li>
+<li>
+<p>型付けされた宛先は、Jackson を使用してペイロードを JSON との間で変換し、<code>_type</code> メッセージプロパティーにペイロード型を追加します。他のフォーマットの場合は、<code>send(ctx &#8594; &#8230;&#8203;)</code> を使用して自分で JMS メッセージを構築してください。</p>
+</li>
+<li>
+<p>ネイティブコンパイルは JMS クライアントに依存します。<code>quarkus-artemis-jms</code> および <code>quarkus-qpid-jms</code> でサポートされています。</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_try_it_and_tell_us_which_broker_you_use">試してみて、使用しているブローカーを教えてください</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Quarkus JMS は Quarkus Platform の一部となる予定です。試すには、 <a href="https://docs.quarkiverse.io/quarkus-jms/dev/index.html">Getting Started ガイド</a> に従ってください。特に、使用しているプロバイダーや既存のアプリケーションの移行に関するフィードバックをお待ちしています。</p>
+</div>
+<div class="paragraph">
+<p><a href="https://quarkusio.zulipchat.com">Zulip</a> で連絡をいただくか、 <a href="https://github.com/quarkiverse/quarkus-jms/issues">GitHub</a> で案件をオープンしてください。</p>
+</div>
+</div>
+</div>                    </div>
+                    <div class="width-12-12"><div class="share-page">
+  <a class="share-linkedin" href="https://www.linkedin.com/shareArticle?mini=true&url=https://quarkus.io/blog/quarkus-jms/&title=Quarkus%20JMS%3A%20typed%20destinations%2C%20listeners%20and%20XA%20without%20the%20boilerplate" rel="nofollow" target="_blank" title="Share on LinkedIn">
+    <i class="fa-brands fa-linkedin fa-xl"></i>
+  </a>
+  <a class="share-x" href="https://x.com/intent/tweet?text=Quarkus%20JMS%3A%20typed%20destinations%2C%20listeners%20and%20XA%20without%20the%20boilerplate&url=https://quarkus.io/blog/quarkus-jms/&via=quarkusio&related=quarkusio" rel="nofollow" target="_blank" title="Share on X">
+    <i class="fa-brands fa-square-x-twitter fa-xl"></i>
+  </a>
+  <a class="share-facebook" href="https://facebook.com/sharer.php?u=https://quarkus.io/blog/quarkus-jms/" rel="nofollow" target="_blank" title="Share on Facebook">
+    <i class="fa-brands fa-square-facebook fa-xl"></i>
+  </a>
+  <a class="share-reddit" href="http://www.reddit.com/submit?url=https://quarkus.io/blog/quarkus-jms/" onclick="window.open(this.href, 'pop-up', 'left=20,top=20,width=900,height=500,toolbar=1,resizable=0'); return false;" title="Share on Reddit" >
+    <i class="fa-brands fa-square-reddit fa-xl"></i>
+  </a>
+  <a class="share-email" href="mailto:?subject=Quarkus%20JMS%3A%20typed%20destinations%2C%20listeners%20and%20XA%20without%20the%20boilerplate&amp;body=Quarkus%20JMS%3A%20typed%20destinations%2C%20listeners%20and%20XA%20without%20the%20boilerplate%20https://quarkus.io/blog/quarkus-jms/" title="Share via Email" >
+    <i class="fa-solid fa-envelope fa-xl"></i>
+  </a>
+</div>
+</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="post-page grid-wrapper">
+    <div class="width-8-12 width-12-12-m doc-content">
+        <script src="https://giscus.app/client.js"
+                data-repo="quarkusio/quarkus"
+                data-repo-id="MDEwOlJlcG9zaXRvcnkxMzk5MTQ5MzI="
+                data-category="Quarkus Blog/Website"
+                data-category-id="DIC_kwDOCFbutM4CAFFV"
+                data-mapping="og:title"
+                data-reactions-enabled="1"
+                data-emit-metadata="0"
+                data-theme="preferred_color_scheme"
+                data-lang="en"
+                crossorigin="anonymous"
+                async>
+        </script>
+    </div>
+</div>
+
+
+
+
+
+
+
+
+
+</div>
+
+<div class="content project-footer">
+  <div class="footer-section">
+    <div class="logo-wrapper">
+      <a href="/"><img loading="lazy" src="/assets/images/quarkus_logo_horizontal_rgb_reverse.svg" class="project-logo" title="Quarkus" alt="Quarkus"></a>
+    </div>
+  </div>
+  <div class="grid-wrapper">
+    <p class="grid__item width-3-12">Quarkus はオープンです。このプロジェクトのすべての依存関係は、<a href='https://www.apache.org/licenses/LICENSE-2.0' target='_blank'>Apache Software License 2.0</a> または互換性のあるライセンスの下で利用可能です。<i class='fab fa-creative-commons'></i><i class='fab fa-creative-commons-by'></i> <a href='https://creativecommons.org/licenses/by/3.0/' target='_blank'>CC by 3.0</a><br /><br />この Web サイトは Quarkus 上の <a href='https://iamroq.dev/' target='_blank'>Roq</a> で構築され、<a href='https://pages.github.com/' target='_blank'>GitHub Pages</a> でホストされており、完全にオープンソースです。改善にご協力いただける場合は、<a href='https://github.com/quarkusio/quarkusio.github.io' target='_blank'>Web サイトをフォーク</a>して成果を見せてください。</p>
+
+      <div class="width-1-12 project-links">
+        <span>ナビゲーション</span>
+        <ul class="footer-links">
+            <li><a href="/" target="_blank">ホーム</a></li>
+            <li><a href="/about" target="_blank">Quarkusについて</a></li>
+            <li><a href="/blog" target="_blank">ブログ</a></li>
+            <li><a href="/insights" target="_blank">ポッドキャスト</a></li>
+            <li><a href="/events" target="_blank">イベント</a></li>
+            <li><a href="/newsletter" target="_blank">ニュースレター</a></li>
+            <li><a href="/userstories" target="_blank">ユーザーストーリー</a></li>
+            <li><a href="https://github.com/orgs/quarkusio/projects/13/views/1" target="_blank">ロードマップ</a></li>
+            <li><a href="/releases" target="_blank">リリース</a></li>
+            <li><a href="/security" target="_blank">セキュリティ&nbsp;ポリシー</a></li>
+            <li><a href="/usage" target="_blank">使用方法</a></li>
+            <li><a href="/brand" target="_blank">ブランド</a></li>
+            <li><a href="/desktopwallpapers" target="_blank">壁紙</a></li>
+            <li><a href="https://www.redhat.com/en/about/privacy-policy" target="_blank">プライバシーポリシー</a></li>
+            <li><a href="/sitemap" target="_blank">サイトマップ</a></li>
+        </ul>
+      </div>
+      <div class="width-1-12 project-links">
+        <span>フォローする</span>
+        <ul class="footer-links">
+            <li><a href="https://x.com/quarkusio" target="_blank">X</a></li>
+            <li><a href="https://bsky.app/profile/quarkus.io" target="_blank">Bluesky</a></li>
+            <li><a rel="me" href="https://fosstodon.org/@quarkusio" target="_blank">Mastodon</a></li>
+            <li><a href="https://www.threads.com/@quarkusio" target="_blank">Threads</a></li>
+            <li><a href="https://www.facebook.com/quarkusio" target="_blank">Facebook</a></li>
+            <li><a href="https://www.linkedin.com/company/quarkusio/" target="_blank">Linkedin</a></li>
+            <li><a href="https://www.youtube.com/channel/UCaW8QG_QoIk_FnjLgr5eOqg" target="_blank">Youtube</a></li>
+            <li><a href="https://www.tiktok.com/@quarkusio" target="_blank">TikTok</a></li>
+            <li><a href="https://www.instagram.com/quarkusio" target="_blank">Instagram</a></li>
+            <li><a href="https://github.com/quarkusio" target="_blank">GitHub</a></li>
+        </ul>
+      </div>
+      <div class="width-2-12 project-links">
+        <span>ヘルプ</span>
+        <ul class="footer-links">
+            <li><a href="/support" target="_blank">サポート</a></li>
+            <li><a href="/guides" target="_blank">ガイド</a></li>
+            <li><a href="/faq" target="_blank">FAQ</a></li>
+            <li><a href="/get-started" target="_blank">入門</a></li>
+            <li><a href="https://stackoverflow.com/questions/tagged/quarkus" target="_blank">Stack Overflow</a></li>
+            <li><a href="https://github.com/quarkusio/quarkus/discussions" target="_blank">ディスカッション</a></li>
+            <li><a href="https://groups.google.com/forum/#!forum/quarkus-dev" target="_blank">開発メーリングリスト</a></li>
+            <li><a href="https://stats.uptimerobot.com/ze1PfweT2p" target="_blank">Quarkus サービスステータス</a></li>
+        </ul>
+      </div>
+      <div class="width-1-12 project-links">
+        <span>言語</span>
+        <ul class="footer-links">
+            <li><a href=" https://quarkus.io/ " target="_blank">English</a></li>
+            <li><a href="https://pt.quarkus.io/" target="_blank">ポルトガル語 &nbsp;(ブラジル)</a></li>
+            <li><a href=" https://es.quarkus.io/ " target="_blank">Español</a></li>
+            <li><a href="https://cn.quarkus.io/" target="_blank">简体中文</a></li>
+            <li><a href=" https://ja.quarkus.io/ " target="_blank">日本語</a></li>
+        </ul>
+      </div>
+
+      <div class="width-4-12 more-links">
+        <span>Quarkusはコミュニティプロジェクトで構成されています</span>
+        <ul class="footer-links">
+            <li><a href="https://vertx.io/" target="_blank">Eclipse Vert.x</a></li>
+            <li><a href="https://smallrye.io" target="_blank">SmallRye</a></li>
+            <li><a href="https://hibernate.org" target="_blank">Hibernate ORM</a></li>
+            <li><a href="https://netty.io" target="_blank">Netty</a></li>
+            <li><a href="https://resteasy.github.io" target="_blank">RESTEasy</a></li>
+            <li><a href="https://camel.apache.org" target="_blank">Apache Camel</a></li>
+            <li><a href="https://microprofile.io" target="_blank">Eclipse MicroProfile</a></li>
+            <li><a href="https://code.quarkus.io/" target="_blank">その他多数...</a></li>
+        </ul>
+      </div>
+  </div>
+</div>
+<div class="content cf-footer">
+  <div class="flexcontainer">
+    <div class="cf-logo">
+      <a class="cf-logo" href="https://www.commonhaus.org/" target="_blank"><img loading="lazy" src="https://raw.githubusercontent.com/commonhaus/artwork/main/foundation/brand/svg/CF_logo_horizontal_single_reverse.svg" alt="Commonhaus Foundation のロゴ"/></a>
+    </div>
+    <div class="license">
+      Copyright © <a href="/">Quarkus</a>. All rights
+reserved. 商標の詳細については、<a
+href="https://www.commonhaus.org/policies/trademark-policy/">商標ポリシー</a> および
+<a href="https://www.commonhaus.org/trademarks/">商標リスト</a>
+をご確認ください。第三者の商標はそれぞれの所有者に帰属し、ここでの言及はいかなる承認や提携を唆すものではありません。
+    </div>
+  </div>
+</div>
+
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/2.1.4/jquery.min.js" integrity="sha384-8gBf6Y4YYq7Jx97PIqmTwLPin4hxIzQw5aDmUg/DDhul9fFpbbLcLh3nTIIDJKhx" crossorigin="anonymous"></script>
+<script type="text/javascript" src="/assets/javascript/mobile-nav.js"></script>
+<script type="text/javascript" src="/assets/javascript/scroll-down.js"></script>
+<script src="/guides/javascript/config.js" type="text/javascript"></script>
+<script src="/assets/javascript/guides-version-dropdown.js" type="text/javascript"></script>
+<script src="/assets/javascript/guide-nav-drawer.js" type="text/javascript"></script>
+<script src="/assets/javascript/guide-toc-scroll.js" type="text/javascript"></script>
+<script src="/assets/javascript/back-to-top.js" type="text/javascript"></script>
+<script src="/assets/javascript/clipboard.min.js" type="text/javascript"></script>
+<script src="/assets/javascript/copy.js" type="text/javascript"></script>
+<script src="/assets/javascript/asciidoc-tabs.js" type="text/javascript"></script>
+<script src="/assets/javascript/future-date.js" type="text/javascript"></script>
+<script src="/assets/javascript/randomize.js" type="text/javascript"></script>
+<script src="/assets/javascript/time.js" type="text/javascript"></script>
+</body>
+
+</html>

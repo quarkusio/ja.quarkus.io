@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+
+
+
+    <title>Improving a Competitor's Numbers (On Purpose) - Quarkus</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="
+  connect-src 'self' https://analytics.ossupstream.org/ https://search.quarkus.io https://ajax.googleapis.com;
+  script-src 'self' 'unsafe-inline' 'unsafe-eval'
+      
+      https://app.requestly.io/
+      jsonip.com
+      https://ajax.googleapis.com
+      https://use.fontawesome.com
+      http://www.youtube.com
+      https://giscus.app
+      https://analytics.ossupstream.org/
+      https://app.mailjet.com;
+
+  style-src 'self' https://fonts.googleapis.com https://use.fontawesome.com;
+  img-src 'self' * data:;
+  media-src 'self';
+  frame-src https://www.youtube.com https://player.restream.io https://app.mailjet.com http://xy0p2.mjt.lu https://mj.quarkus.io https://giscus.app;
+  base-uri 'none';
+  object-src 'none';
+  form-action 'none';
+  font-src 'self' https://use.fontawesome.com https://fonts.gstatic.com;" />
+    <script src="/assets/javascript/highlight.pack.js" type="text/javascript"></script>
+    <meta name="description" content="We found our benchmark was measuring Spring&#39;s warmup, not its peak. We changed it. Spring&#39;s numbers went up. Quarkus&#39;s didn&#39;t. That&#39;s what fairness looks like.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@QuarkusIO">
+    <meta name="twitter:creator" content="@QuarkusIO">
+    <meta property="og:url" content="https://quarkus.io/blog/fairness-in-benchmarking/" />
+    <meta property="og:title" content="Improving a Competitor&#39;s Numbers (On Purpose)" />
+    <meta property="og:description" content="We found our benchmark was measuring Spring&#39;s warmup, not its peak. We changed it. Spring&#39;s numbers went up. Quarkus&#39;s didn&#39;t. That&#39;s what fairness looks like." />
+    <meta property="og:image" content="https://quarkus.io/assets/images/quarkus_card.png" />
+    <link rel="canonical" href="https://quarkus.io/blog/fairness-in-benchmarking/">
+    <link rel="shortcut icon" type="image/png" href="/favicon.ico" >
+    <link rel="stylesheet" href="/guides/stylesheet/config.css" />
+    <script type="module" src="/static/bundle/app-UNQQD6ED.js"></script>
+      <link rel="stylesheet" href="/static/bundle/app-VY37EJVP.css" />
+    <link rel="stylesheet" href="https://use.fontawesome.com/releases/v6.5.2/css/all.css" crossorigin="anonymous">
+    <link rel="alternate" type="application/rss+xml"  href="/feed.xml" title="Quarkus - Supersonic Subatomic Java">
+
+  <!-- SEO ALTERNATES -->
+  <link rel="alternate" type="text/markdown" href="https://quarkus.io/blog/fairness-in-benchmarking/index.md" />
+    <script src="/assets/javascript/hl.js" type="text/javascript"></script>
+    <link rel="alternate" hreflang="x-default" href="https://quarkus.io/" />
+    <script src="/assets/javascript/tracking.js"></script>
+    <script src="/assets/javascript/colormode.js" type="text/javascript"></script>
+
+</head>
+
+<body class="post">
+
+<div class="nav-wrapper">
+  <div class="grid-wrapper">
+    <div class="width-12-12">
+      <input type="checkbox" id="checkbox" />
+      <nav id="main-nav" class="main-nav">
+        <div class="logo-wrapper">
+           <a href="/"><img src="/assets/images/quarkus_logo_horizontal_rgb_600px_reverse.webp" class="project-logo" title="Quarkus" alt="Quarkus"></a>
+        </div>
+    <label class="nav-toggle" for="checkbox"> <i class="fa fa-bars"></i>
+</label>
+    <ul id="menu" class="menu">
+      <li class="dropdown">
+        <span>Why<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/about" class="">QUARKUS とは?</a></li>
+          <li><a href="/developer-joy" class="">開発者の喜び</a></li>
+          <li><a href="/performance" class="">パフォーマンス</a></li>
+          <li><a href="/kubernetes-native" class="">KUBERNETES ネイティブ</a></li>
+          <li><a href="/standards" class="">標準</a></li>
+          <li><a href="/versatility" class="">多用性</a></li>
+          <li><a href="/container-first" class="">コンテナーファースト</a></li>
+          <li class="tertiarydropdown">
+            <span>SPRING をお使いですか?<i class="fas fa-chevron-down"></i></span>
+            <ul class="tertiarymenu">
+              <li><a href="/spring" class="">SPRING オーバービュー</a></li>
+              <li><a href="/spring/migrate/" class="">QUARKUS への移行</a></li>
+            </ul>
+          </li>
+          <li class="tertiarydropdown">
+            <span>AI<i class="fas fa-chevron-down"></i></span>
+            <ul class="tertiarymenu">
+              <li><a href="/ai" class="">AI オーバービュー</a></li>
+              <li><a href="/java-for-ai" class="">AI のための JAVA</a></li>
+              <li><a href="/quarkus-for-ai" class="">なぜ AI に QUARKUS か</a></li>
+              <li><a href="/ai-blueprints" class="">AI ブループリント</a></li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+      <li class="dropdown">
+        <span>Learn<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/get-started" class="">はじめる</a></li>
+          <li><a href="/guides" class="">ドキュメント</a></li>
+          <li><a href="/releases/" class="">リリース</a></li>
+          
+          <!-- Note that quarkus.io is hardcoded here, because the almanac is served from quarkusio/almanac, not by this site (nor by its pt, es, cn and ja sites) -->
+<li><a href="https://quarkus.io/almanac/" class="">リリース年鑑</a></li>
+          <li><a href="/userstories/" class="">ユーザーストーリー</a></li>  
+          <li><a href="/qtips" class="">"Q" TIP ビデオ</a></li>          
+          <li><a href="/books" class="">書籍</a></li>
+          <li><a href="/workshops" class="">ワークショップ</a></li>
+          </ul>
+      </li>
+      <li class="dropdown">
+        <span>Extensions<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          
+          <!-- Note that quarkus.io is hardcoded here, because it is the only url which supports extensions -->
+<li><a href="https://quarkus.io/extensions/" class="">エクステンションを探す</a></li>
+          <li><a href="/faq/#what-is-a-quarkus-extension" class="">エクステンションを使う</a></li>
+          <li><a href="/guides/writing-extensions" class="">エクステンションを作る</a></li>
+          <li><a href="https://hub.quarkiverse.io" class="">エクステンションを共有する</a></li>
+        </ul>
+      </li>
+      <li class="dropdown">
+        <span>Community<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/support/" class="">サポート</a></li>
+          <li><a href="/blog" class="active">ブログ</a></li>
+          <li><a href="/discussion" class="">ディスカッション</a></li>
+          <li><a href="/working-groups" class="">ワーキンググループ</a></li>
+          <li><a href="/insights" class="">ポッドキャスト</a></li>
+          <li><a href="/events" class="">イベント</a></li>
+          <li><a href="/newsletter" class="">ニュースレター</a></li>
+          <li><a href="https://github.com/orgs/quarkusio/projects/13/views/1" class="">ロードマップ</a></li>
+          <li><a href="/benefactors" class="">ベネファクター</a></li>
+          </ul>
+      </li>
+      <li>
+        <a href="https://code.quarkus.io" class="button-cta secondary
+white">コーディングを始める</a>
+      </li>
+      <li class="dropdown">
+        <span><i class="fas fa-globe langicon"></i><i class="fas
+fa-chevron-down"></i></span>
+        <ul class="submenu">
+          <li><a href="https://quarkus.io/blog/fairness-in-benchmarking/" >公式 (英語)</a></li>
+          <li><a href="https://pt.quarkus.io/blog/fairness-in-benchmarking/">PORTUGUÊS (BR)</a></li>
+          <li><a href="https://es.quarkus.io/blog/fairness-in-benchmarking/">ESPAÑOL</a></li>
+          <li><a href="https://cn.quarkus.io/blog/fairness-in-benchmarking/">简体中文</a></li>
+          <li><a href="https://ja.quarkus.io/blog/fairness-in-benchmarking/">日本語</a></li>
+          </ul>
+      </li>
+      <li>
+        <button type="button" class="modeswitcher" id='theme-toggle'><i class="fas
+fa-sun" aria-hidden="true"></i><i class="fas fa-moon"
+aria-hidden="true"></i><i class="fas fa-cog"
+aria-hidden="true"></i></button>
+      </li>
+    </ul>
+      </nav>
+    </div>
+  </div>
+</div>
+<div class="content">
+<div class="full-width-breadcrumb-bg align-self">
+    <div class="width-12-12">
+        <p class="returnlink"><a href="/blog">Blog</a> <i class="fas fa-chevron-right"></i> Improving a Competitor's Numbers (On Purpose)</p>
+    </div>
+</div>
+
+<div class="post-page grid-wrapper">
+    <div class="width-8-12 width-12-12-m doc-content">
+        <div class="grid-wrapper">
+            <div class="width-12-12">
+                <div class="post-date">
+                    July 21, 2026
+                    <span class="tags"><a href="/blog/tag/performance">#performance</a><a href="/blog/tag/benchmarking">#benchmarking</a></span>
+                </div>
+                <h1 class="post-title">Improving a Competitor's Numbers (On Purpose)</h1>
+                <div class="grid-wrapper">
+                    <div class="width-12-12 byline-wrapper">
+                        <div class="byline">
+                            
+                            <img class="headshot" src="https://www.gravatar.com/avatar/2c6af69cf6a15dbb87f6cb0463ddd986" alt="Francesco Nigro avatar">
+                            <a href="/author/fnigro">Francesco Nigro</a>
+                        </div>
+                    </div>
+                    <div class="width-12-12">
+<div class="paragraph">
+<p><em>「第一の原則は、自分を欺いてはならないということだ。そして、自分自身こそが最も欺きやすい人間なのだ」</em> (<a href="https://calteches.library.caltech.edu/51/2/CargoCult.htm">Richard Feynman, 1974</a>)</p>
+</div>
+<div class="paragraph">
+<p>私たちの <a href="https://quarkus.io/blog/when-the-jit-cant-keep-up/">前回の記事</a> では、C2 コンパイラーのリソース枯渇について掘り下げました。4 コア上で動作する Spring の約 100 個のプラットフォームスレッドがすべての CPU を独占していたため、JIT コンパイラーが本来の仕事をできない状態になっていました。計測されたスループットは、Spring が実際に達成可能なピーク性能ではなく、C1 ティアで動作する不完全なコードの状態を反映したものでした。</p>
+</div>
+<div class="paragraph">
+<p>そこで、ある不都合な疑問が生じました。もし私たちのベンチマークがコンパイル途中の Spring を計測していたのだとしたら、私たちはピークパフォーマンスを計測していたのでしょうか。それとも、単にウォームアップの遅さを罰していただけだったのでしょうか。</p>
+</div>
+<div class="sect1">
+<h2 id="_what_does_fair_even_mean">「公平」とは一体何を意味するのでしょうか。</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>ピークスループットの比較を謳うのであれば、ストップウォッチを開始する前に、すべてのランタイムがコンパイルを完了している必要があります。そうでなければ、あるランタイムのピーク値と、別のランタイムのまだウォームアップ中の数値を比較して、それで良しとしていることになります。</p>
+</div>
+<div class="paragraph">
+<p>以前のウォームアップは、2 分間の連続的な負荷の後に 30 秒のクールダウン、そして 30 秒の計測を行うというものでした。Quarkus は 60 秒でコンパイルを完了しました。一方、Spring は計測開始時点でも完了していませんでした。</p>
+</div>
+<div class="paragraph">
+<p>これはフレームワークの問題です。Quarkus は、より高いスループットであるにもかかわらず、リクエスト処理が軽量であるため CPU にコンパイラーのための空きがあり、この問題は発生しません。あるいは、Mytkowicz 氏らが述べたように、私たちは <a href="https://dl.acm.org/doi/10.1145/1508244.1508275">「明らかな間違いを犯すことなく、間違ったデータを生成」</a> していたのです。本番環境では、JIT が追いつくためにトラフィックを一時停止することなどありません。継続的な負荷こそが現実的なシナリオです。しかし、ベンチマークにおいて各ランタイムがピーク性能を発揮できる最善の機会を与えることは、依然として私たちの責任です。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_the_fix">修正策</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>単にウォームアップ時間を長くするだけでは解決しません。 <a href="https://quarkus.io/blog/when-the-jit-cant-keep-up/">前回の分析</a> の核心は、継続的な負荷の下では C2 コンパイラーに CPU が一切割り当てられないという点にありました。負荷をかける時間を延ばすことは、リソース枯渇の時間を延ばすだけになってしまいます。</p>
+</div>
+<div class="paragraph">
+<p>解決策は、 <strong>「ウォームアップを短いバーストに分割し、その間にクールダウンを挟む」</strong> ことです。各 15 秒のクールダウン中、2 つの C2 コンパイラースレッドは 4 つの使用可能なコアにフルアクセスでき、コンパイルキューを処理できます。負荷とクールダウンを 10 サイクル（計 5 分間）繰り返し、その後に計測を行います。</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="warmup-tps-multicycle.webp" alt="Multi-cycle warmup: spring4-jvm and quarkus3-jvm">
+</div>
+</div>
+<div class="paragraph">
+<p>Quarkus は 2 サイクル目までにピークに達します。Spring は 5 サイクルかけて上昇し、安定します。計測開始時には、両方とも完全にコンパイルされています。コア数がより少ないクラウド環境では、このリソース枯渇はさらに深刻になります。ピークに早く到達できるか遅いかは、プロビジョニングコストに直結します。</p>
+</div>
+<div class="paragraph">
+<p>C2 コンパイラースレッドのアクティビティーがそれを証明しています。C2 がウォームアップ中ずっとリソース枯渇状態にあった <a href="https://quarkus.io/blog/when-the-jit-cant-keep-up/">前回の記事のチャート</a> と比較してみてください。</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="c2-wait-multicycle.webp" alt="C2 compiler wait/usr with multi-cycle warmup">
+</div>
+</div>
+<div class="paragraph">
+<p>両方のフレームワークとも、ロードテスト中（右端の領域）の C2 アクティビティーはほぼゼロです。コンパイラーの仕事は終わっています。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_what_changed">何が変わったか</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Spring は約 7,850 TPS から約 8,500 TPS へと向上しました。C2 に仕事を完了させただけで、約 8% の改善が見られました。Quarkus は約 14,800 TPS で安定していました。比率は約 1.9 倍から約 1.7 倍に縮まりました。</p>
+</div>
+<div class="paragraph">
+<p><strong>パフォーマンスの差は実在し、Quarkus のリードは依然として決定的です。</strong> 私たちが取り除いたのは、Spring のコンパイル完了前に計測を行うという人為的なペナルティーだけです。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_a_number_hides_a_shape">数値が隠す形</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>マルチサイクル・ウォームアップによりピーク計測は修正されました。しかし、平均値では依然として見えてこないものがあります。以下は、新しいウォームアップを用いたロードテスト中の、複数回の試行における 1 秒ごとの TPS 推移です。</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="quarkus3-jvm-stability.webp" alt="quarkus3-jvm: flat line">
+</div>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+Only one quarkus3-jvm iteration is shown. The per-second throughput barely moves, so additional iterations would be indistinguishable from the first.
+</td>
+</tr>
+</table>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="spring4-virtual-stability.webp" alt="spring4-virtual: stable with occasional dips">
+</div>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="spring4-jvm-stability.webp" alt="spring4-jvm: continuous wobble">
+</div>
+</div>
+<div class="paragraph">
+<p>Quarkus は計測ウィンドウ内で安定しています。spring4-virtual も 3 回の試行すべてで安定しており、時折 1 秒程度の落ち込みがある程度です。一方、spring4-jvm は（前のセクションで見たようにロードテスト中に C2 コンパイラーのアクティビティーがないにもかかわらず）、すべての試行で絶えず変動しています。この不安定さはコンパイルの問題ではありません。</p>
+</div>
+<div class="paragraph">
+<p>バイオリン図（violin plot）を使えば、分布を一目で確認できます。</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="throughput-violin.webp" alt="Violin plot: per-second throughput distribution">
+</div>
+</div>
+<div class="paragraph">
+<p><a href="https://quarkus.io/blog/quarkus-insights-252-performance-engineering-lessons/">Holly Cummins 氏を招いた Quarkus Insights セッション</a> で、ノイズのないベンチマークの価値について議論しました。計測が十分に安定していれば、統計学さえ必要ありません。単一の数値がすべてを物語ります。それが不可能な場合、 <a href="https://en.wikipedia.org/wiki/Violin_plot">バイオリン図</a> は何が起きているかを示してくれますが、認知負荷が高まります。目標は、統計を増やすことではなく、統計を不要にすることです。</p>
+</div>
+<div class="sect2">
+<h3 id="_why_does_spring4_jvm_still_wobble">なぜ spring4-jvm は依然として不安定なのか。</h3>
+<div class="paragraph">
+<p>これはもはやウォームアップの問題ではありません。コンパイルは完了しています。この変動は、Spring の約 100 個のプラットフォームスレッドが、パフォーマンス・ラボ（RHEL 9.6、カーネル 5.14）上の <a href="https://en.wikipedia.org/wiki/Completely_Fair_Scheduler">CFS スケジューラー</a> とどのように干渉するかによって生じています。</p>
+</div>
+<div class="paragraph">
+<p>Spring Boot のデフォルトの接続プールには「yield-spin（譲渡とスピン）」パターンがあり、少ないコアに対して多くのプラットフォームスレッドが競合すると、大量の非自発的なコンテキストスイッチが発生します。この影響は OS のスケジューラーに依存します。CFS では深刻ですが、EEVDF では目立ちません。Quarkus はこのパターンを持たない <a href="https://agroal.github.io/">Agroal</a> を使用しています。</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p><strong><code>Thread.yield()</code> は見かけ通りのものではありません。</strong> <code>sched_yield()</code> システムコールは、スレッドを <code>TASK_RUNNING</code> 状態に維持します。カーネルは、スレッドがブロックされなかったため、結果として生じるコンテキストスイッチを自発的ではなく <strong>非自発的</strong> なものとして分類します。つまり、Spring で見られる高い非自発的コンテキストスイッチ数は、一部は HikariCP が yield を選択したことによるものです。</p>
+</div>
+<div class="paragraph">
+<p>仮想スレッドを使用すると、 <code>Thread.yield()</code> はユーザー空間にある JVM の仮想スレッドスケジューラーによって処理されます。システムコールは発生せず、非自発的コンテキストスイッチの嵐も起きません。</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p><strong>仮想スレッドは、今回のベンチマークにおいて Spring を安定させます。</strong> 約 100 個の OS スレッドを少数のキャリアスレッドに集約し、 <code>Thread.yield()</code> は OS スケジューラーの責任ではなくなります。spring4-virtual は 2 回のウォームアップサイクルでピークに達し、安定したスループットを実現します。ただし、仮想スレッドは yield-spin の万能薬ではありません。仮想スレッド上の <code>Thread.yield()</code> はキャリアからスレッドをアンマウントしますが、その仮想スレッドがすぐに同じキャリアに再エンキューされる可能性があり、負荷がかかるとすべてのキャリアが yield ループでスピンしてしまう可能性があります。これは本番環境でポッドの再起動を引き起こすほど深刻でしたが、 <a href="https://github.com/brettwooldridge/HikariCP/issues/2398">HikariCP 7.1.0</a> で修正されました。</p>
+</div>
+<div class="paragraph">
+<p><a href="https://quarkus.io/blog/when-the-jit-cant-keep-up/">前回の記事</a> で述べたように、 <a href="https://lwn.net/Articles/925371/">EEVDF スケジューラー</a> を備えたマシンでは、プラットフォームスレッドの CFS 問題は発生しません。</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_weve_done_this_before">過去の事例</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>このようなジレンマに直面したのは今回が初めてではありません。 <a href="https://github.com/quarkusio/spring-quarkus-perf-comparison/issues/521">Issue #521</a> では、 <strong>Quarkus ははるかに少ないメモリで動作可能</strong> であるにもかかわらず、両方のフレームワークに 512MB のヒープが割り当てられていることがわかりました。Quarkus にメモリ面での優位性を与えるのではなく、両者に同じヒープを維持しました。たとえそれが Quarkus の集約率（density）を誇示するものではなくても、共通のベースラインを設定しました。原理は同じです。 <strong>「計測すると主張しているものを計測する」</strong> ということです。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_takeaways">まとめ</h2>
+<div class="sectionbody">
+<div class="ulist">
+<ul>
+<li>
+<p><strong>Spring にあらゆる有利な条件（マルチサイクル・ウォームアップ、完全な C2 コンパイル、ピーク条件）を与えた後でも、Quarkus は 1.7 倍のスループットを実現しています。</strong> 差は 1.9 倍から縮まりましたが、そのリードは依然として決定的です。</p>
+</li>
+<li>
+<p><strong>コンパイラーが完了しなければ、ピークを計測していることにはなりません。</strong> 継続的なウォームアップは、スレッドを多用するランタイムにおいて C2 を枯渇させます。サイクルに分割し、コンパイラーが息をつけるようにしてください。</p>
+</li>
+<li>
+<p><strong>競合他社が遅く見えるときは、喜ぶ前に自分の手法を確認してください。</strong> 私たちはそうしました。Spring は約 650 TPS 向上しました。私たちは納得しています。</p>
+</li>
+<li>
+<p><strong>スループットの数値は、現実を損失ありで圧縮したものです。</strong> Quarkus は平坦な線を描き、Spring は変動します。平均は同じでも、物語は大きく異なります。スコアだけでなく、その軌跡を示してください。</p>
+</li>
+<li>
+<p><strong>公平性は慈善ではなく、信頼性です。</strong> 相手にハンデを負わせて自分を良く見せるようなベンチマークは、誰も信頼すべきではありません。</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_tools_and_data">ツールとデータ</h2>
+<div class="sectionbody">
+<div class="ulist">
+<ul>
+<li>
+<p>前回の記事： <a href="https://quarkus.io/blog/when-the-jit-cant-keep-up/">Harder, Better, Faster, Stronger&#8230;&#8203; Earlier!</a></p>
+</li>
+<li>
+<p>マルチサイクル・ウォームアップ： <a href="https://github.com/quarkusio/spring-quarkus-perf-comparison/pull/681">PR #681</a> / <a href="https://github.com/quarkusio/spring-quarkus-perf-comparison/issues/633">issue #633</a></p>
+</li>
+<li>
+<p>公平性の前例： <a href="https://github.com/quarkusio/spring-quarkus-perf-comparison/issues/521">issue #521</a> （ヒープサイジング）</p>
+</li>
+<li>
+<p>HikariCP の仮想スレッド yield-spin： <a href="https://github.com/brettwooldridge/HikariCP/issues/2398">HikariCP #2398</a> (7.1.0 で修正済み)</p>
+</li>
+<li>
+<p>パフォーマンスエンジニアリングの議論： <a href="https://quarkus.io/blog/quarkus-insights-252-performance-engineering-lessons/">Quarkus Insights #252</a></p>
+</li>
+</ul>
+</div>
+</div>
+</div>                    </div>
+                    <div class="width-12-12"><div class="share-page">
+  <a class="share-linkedin" href="https://www.linkedin.com/shareArticle?mini=true&url=https://quarkus.io/blog/fairness-in-benchmarking/&title=Improving%20a%20Competitor%27s%20Numbers%20%28On%20Purpose%29" rel="nofollow" target="_blank" title="Share on LinkedIn">
+    <i class="fa-brands fa-linkedin fa-xl"></i>
+  </a>
+  <a class="share-x" href="https://x.com/intent/tweet?text=Improving%20a%20Competitor%27s%20Numbers%20%28On%20Purpose%29&url=https://quarkus.io/blog/fairness-in-benchmarking/&via=quarkusio&related=quarkusio" rel="nofollow" target="_blank" title="Share on X">
+    <i class="fa-brands fa-square-x-twitter fa-xl"></i>
+  </a>
+  <a class="share-facebook" href="https://facebook.com/sharer.php?u=https://quarkus.io/blog/fairness-in-benchmarking/" rel="nofollow" target="_blank" title="Share on Facebook">
+    <i class="fa-brands fa-square-facebook fa-xl"></i>
+  </a>
+  <a class="share-reddit" href="http://www.reddit.com/submit?url=https://quarkus.io/blog/fairness-in-benchmarking/" onclick="window.open(this.href, 'pop-up', 'left=20,top=20,width=900,height=500,toolbar=1,resizable=0'); return false;" title="Share on Reddit" >
+    <i class="fa-brands fa-square-reddit fa-xl"></i>
+  </a>
+  <a class="share-email" href="mailto:?subject=Improving%20a%20Competitor%27s%20Numbers%20%28On%20Purpose%29&amp;body=Improving%20a%20Competitor%27s%20Numbers%20%28On%20Purpose%29%20https://quarkus.io/blog/fairness-in-benchmarking/" title="Share via Email" >
+    <i class="fa-solid fa-envelope fa-xl"></i>
+  </a>
+</div>
+</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="post-page grid-wrapper">
+    <div class="width-8-12 width-12-12-m doc-content">
+        <script src="https://giscus.app/client.js"
+                data-repo="quarkusio/quarkus"
+                data-repo-id="MDEwOlJlcG9zaXRvcnkxMzk5MTQ5MzI="
+                data-category="Quarkus Blog/Website"
+                data-category-id="DIC_kwDOCFbutM4CAFFV"
+                data-mapping="og:title"
+                data-reactions-enabled="1"
+                data-emit-metadata="0"
+                data-theme="preferred_color_scheme"
+                data-lang="en"
+                crossorigin="anonymous"
+                async>
+        </script>
+    </div>
+</div>
+
+
+
+
+
+
+
+
+
+</div>
+
+<div class="content project-footer">
+  <div class="footer-section">
+    <div class="logo-wrapper">
+      <a href="/"><img loading="lazy" src="/assets/images/quarkus_logo_horizontal_rgb_reverse.svg" class="project-logo" title="Quarkus" alt="Quarkus"></a>
+    </div>
+  </div>
+  <div class="grid-wrapper">
+    <p class="grid__item width-3-12">Quarkus はオープンです。このプロジェクトのすべての依存関係は、<a href='https://www.apache.org/licenses/LICENSE-2.0' target='_blank'>Apache Software License 2.0</a> または互換性のあるライセンスの下で利用可能です。<i class='fab fa-creative-commons'></i><i class='fab fa-creative-commons-by'></i> <a href='https://creativecommons.org/licenses/by/3.0/' target='_blank'>CC by 3.0</a><br /><br />この Web サイトは Quarkus 上の <a href='https://iamroq.dev/' target='_blank'>Roq</a> で構築され、<a href='https://pages.github.com/' target='_blank'>GitHub Pages</a> でホストされており、完全にオープンソースです。改善にご協力いただける場合は、<a href='https://github.com/quarkusio/quarkusio.github.io' target='_blank'>Web サイトをフォーク</a>して成果を見せてください。</p>
+
+      <div class="width-1-12 project-links">
+        <span>ナビゲーション</span>
+        <ul class="footer-links">
+            <li><a href="/" target="_blank">ホーム</a></li>
+            <li><a href="/about" target="_blank">Quarkusについて</a></li>
+            <li><a href="/blog" target="_blank">ブログ</a></li>
+            <li><a href="/insights" target="_blank">ポッドキャスト</a></li>
+            <li><a href="/events" target="_blank">イベント</a></li>
+            <li><a href="/newsletter" target="_blank">ニュースレター</a></li>
+            <li><a href="/userstories" target="_blank">ユーザーストーリー</a></li>
+            <li><a href="https://github.com/orgs/quarkusio/projects/13/views/1" target="_blank">ロードマップ</a></li>
+            <li><a href="/releases" target="_blank">リリース</a></li>
+            <li><a href="/security" target="_blank">セキュリティ&nbsp;ポリシー</a></li>
+            <li><a href="/usage" target="_blank">使用方法</a></li>
+            <li><a href="/brand" target="_blank">ブランド</a></li>
+            <li><a href="/desktopwallpapers" target="_blank">壁紙</a></li>
+            <li><a href="https://www.redhat.com/en/about/privacy-policy" target="_blank">プライバシーポリシー</a></li>
+            <li><a href="/sitemap" target="_blank">サイトマップ</a></li>
+        </ul>
+      </div>
+      <div class="width-1-12 project-links">
+        <span>フォローする</span>
+        <ul class="footer-links">
+            <li><a href="https://x.com/quarkusio" target="_blank">X</a></li>
+            <li><a href="https://bsky.app/profile/quarkus.io" target="_blank">Bluesky</a></li>
+            <li><a rel="me" href="https://fosstodon.org/@quarkusio" target="_blank">Mastodon</a></li>
+            <li><a href="https://www.threads.com/@quarkusio" target="_blank">Threads</a></li>
+            <li><a href="https://www.facebook.com/quarkusio" target="_blank">Facebook</a></li>
+            <li><a href="https://www.linkedin.com/company/quarkusio/" target="_blank">Linkedin</a></li>
+            <li><a href="https://www.youtube.com/channel/UCaW8QG_QoIk_FnjLgr5eOqg" target="_blank">Youtube</a></li>
+            <li><a href="https://www.tiktok.com/@quarkusio" target="_blank">TikTok</a></li>
+            <li><a href="https://www.instagram.com/quarkusio" target="_blank">Instagram</a></li>
+            <li><a href="https://github.com/quarkusio" target="_blank">GitHub</a></li>
+        </ul>
+      </div>
+      <div class="width-2-12 project-links">
+        <span>ヘルプ</span>
+        <ul class="footer-links">
+            <li><a href="/support" target="_blank">サポート</a></li>
+            <li><a href="/guides" target="_blank">ガイド</a></li>
+            <li><a href="/faq" target="_blank">FAQ</a></li>
+            <li><a href="/get-started" target="_blank">入門</a></li>
+            <li><a href="https://stackoverflow.com/questions/tagged/quarkus" target="_blank">Stack Overflow</a></li>
+            <li><a href="https://github.com/quarkusio/quarkus/discussions" target="_blank">ディスカッション</a></li>
+            <li><a href="https://groups.google.com/forum/#!forum/quarkus-dev" target="_blank">開発メーリングリスト</a></li>
+            <li><a href="https://stats.uptimerobot.com/ze1PfweT2p" target="_blank">Quarkus サービスステータス</a></li>
+        </ul>
+      </div>
+      <div class="width-1-12 project-links">
+        <span>言語</span>
+        <ul class="footer-links">
+            <li><a href=" https://quarkus.io/ " target="_blank">English</a></li>
+            <li><a href="https://pt.quarkus.io/" target="_blank">ポルトガル語 &nbsp;(ブラジル)</a></li>
+            <li><a href=" https://es.quarkus.io/ " target="_blank">Español</a></li>
+            <li><a href="https://cn.quarkus.io/" target="_blank">简体中文</a></li>
+            <li><a href=" https://ja.quarkus.io/ " target="_blank">日本語</a></li>
+        </ul>
+      </div>
+
+      <div class="width-4-12 more-links">
+        <span>Quarkusはコミュニティプロジェクトで構成されています</span>
+        <ul class="footer-links">
+            <li><a href="https://vertx.io/" target="_blank">Eclipse Vert.x</a></li>
+            <li><a href="https://smallrye.io" target="_blank">SmallRye</a></li>
+            <li><a href="https://hibernate.org" target="_blank">Hibernate ORM</a></li>
+            <li><a href="https://netty.io" target="_blank">Netty</a></li>
+            <li><a href="https://resteasy.github.io" target="_blank">RESTEasy</a></li>
+            <li><a href="https://camel.apache.org" target="_blank">Apache Camel</a></li>
+            <li><a href="https://microprofile.io" target="_blank">Eclipse MicroProfile</a></li>
+            <li><a href="https://code.quarkus.io/" target="_blank">その他多数...</a></li>
+        </ul>
+      </div>
+  </div>
+</div>
+<div class="content cf-footer">
+  <div class="flexcontainer">
+    <div class="cf-logo">
+      <a class="cf-logo" href="https://www.commonhaus.org/" target="_blank"><img loading="lazy" src="https://raw.githubusercontent.com/commonhaus/artwork/main/foundation/brand/svg/CF_logo_horizontal_single_reverse.svg" alt="Commonhaus Foundation のロゴ"/></a>
+    </div>
+    <div class="license">
+      Copyright © <a href="/">Quarkus</a>. All rights
+reserved. 商標の詳細については、<a
+href="https://www.commonhaus.org/policies/trademark-policy/">商標ポリシー</a> および
+<a href="https://www.commonhaus.org/trademarks/">商標リスト</a>
+をご確認ください。第三者の商標はそれぞれの所有者に帰属し、ここでの言及はいかなる承認や提携を唆すものではありません。
+    </div>
+  </div>
+</div>
+
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/2.1.4/jquery.min.js" integrity="sha384-8gBf6Y4YYq7Jx97PIqmTwLPin4hxIzQw5aDmUg/DDhul9fFpbbLcLh3nTIIDJKhx" crossorigin="anonymous"></script>
+<script type="text/javascript" src="/assets/javascript/mobile-nav.js"></script>
+<script type="text/javascript" src="/assets/javascript/scroll-down.js"></script>
+<script src="/guides/javascript/config.js" type="text/javascript"></script>
+<script src="/assets/javascript/guides-version-dropdown.js" type="text/javascript"></script>
+<script src="/assets/javascript/guide-nav-drawer.js" type="text/javascript"></script>
+<script src="/assets/javascript/guide-toc-scroll.js" type="text/javascript"></script>
+<script src="/assets/javascript/back-to-top.js" type="text/javascript"></script>
+<script src="/assets/javascript/clipboard.min.js" type="text/javascript"></script>
+<script src="/assets/javascript/copy.js" type="text/javascript"></script>
+<script src="/assets/javascript/asciidoc-tabs.js" type="text/javascript"></script>
+<script src="/assets/javascript/future-date.js" type="text/javascript"></script>
+<script src="/assets/javascript/randomize.js" type="text/javascript"></script>
+<script src="/assets/javascript/time.js" type="text/javascript"></script>
+</body>
+
+</html>

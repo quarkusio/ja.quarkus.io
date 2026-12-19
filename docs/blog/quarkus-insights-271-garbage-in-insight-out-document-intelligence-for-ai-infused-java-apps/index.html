@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+
+
+
+    <title>Quarkus Insights #271: Garbage In, Insight Out: Document Intelligence for AI-Infused Java Apps - Quarkus</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="
+  connect-src 'self' https://analytics.ossupstream.org/ https://search.quarkus.io https://ajax.googleapis.com;
+  script-src 'self' 'unsafe-inline' 'unsafe-eval'
+      
+      https://app.requestly.io/
+      jsonip.com
+      https://ajax.googleapis.com
+      https://use.fontawesome.com
+      http://www.youtube.com
+      https://giscus.app
+      https://analytics.ossupstream.org/
+      https://app.mailjet.com;
+
+  style-src 'self' https://fonts.googleapis.com https://use.fontawesome.com;
+  img-src 'self' * data:;
+  media-src 'self';
+  frame-src https://www.youtube.com https://player.restream.io https://app.mailjet.com http://xy0p2.mjt.lu https://mj.quarkus.io https://giscus.app;
+  base-uri 'none';
+  object-src 'none';
+  form-action 'none';
+  font-src 'self' https://use.fontawesome.com https://fonts.gstatic.com;" />
+    <script src="/assets/javascript/highlight.pack.js" type="text/javascript"></script>
+    <meta name="description" content="Eric Deandrea swaps the host chair for the guest chair and joins host Holly Cummins to show how better document extraction and chunking improve RAG answers, comparing a naive Apache Tika pipeline, Docling with the same chunking, and Docling hybrid chunking with provenance, all running on a small local model with Quarkus LangChain4j.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@QuarkusIO">
+    <meta name="twitter:creator" content="@QuarkusIO">
+    <meta property="og:url" content="https://quarkus.io/blog/quarkus-insights-271-garbage-in-insight-out-document-intelligence-for-ai-infused-java-apps/" />
+    <meta property="og:title" content="Quarkus Insights #271: Garbage In, Insight Out: Document Intelligence for AI-Infused Java Apps" />
+    <meta property="og:description" content="Eric Deandrea swaps the host chair for the guest chair and joins host Holly Cummins to show how better document extraction and chunking improve RAG answers, comparing a naive Apache Tika pipeline, Docling with the same chunking, and Docling hybrid chunking with provenance, all running on a small local model with Quarkus LangChain4j." />
+    <meta property="og:image" content="https://quarkus.io/assets/images/quarkus_card.png" />
+    <link rel="canonical" href="https://quarkus.io/blog/quarkus-insights-271-garbage-in-insight-out-document-intelligence-for-ai-infused-java-apps/">
+    <link rel="shortcut icon" type="image/png" href="/favicon.ico" >
+    <link rel="stylesheet" href="/guides/stylesheet/config.css" />
+    <script type="module" src="/static/bundle/app-UNQQD6ED.js"></script>
+      <link rel="stylesheet" href="/static/bundle/app-VY37EJVP.css" />
+    <link rel="stylesheet" href="https://use.fontawesome.com/releases/v6.5.2/css/all.css" crossorigin="anonymous">
+    <link rel="alternate" type="application/rss+xml"  href="/feed.xml" title="Quarkus - Supersonic Subatomic Java">
+
+  <!-- SEO ALTERNATES -->
+  <link rel="alternate" type="text/markdown" href="https://quarkus.io/blog/quarkus-insights-271-garbage-in-insight-out-document-intelligence-for-ai-infused-java-apps/index.md" />
+    <script src="/assets/javascript/hl.js" type="text/javascript"></script>
+    <link rel="alternate" hreflang="x-default" href="https://quarkus.io/" />
+    <script src="/assets/javascript/tracking.js"></script>
+    <script src="/assets/javascript/colormode.js" type="text/javascript"></script>
+
+</head>
+
+<body class="post">
+
+<div class="nav-wrapper">
+  <div class="grid-wrapper">
+    <div class="width-12-12">
+      <input type="checkbox" id="checkbox" />
+      <nav id="main-nav" class="main-nav">
+        <div class="logo-wrapper">
+           <a href="/"><img src="/assets/images/quarkus_logo_horizontal_rgb_600px_reverse.webp" class="project-logo" title="Quarkus" alt="Quarkus"></a>
+        </div>
+    <label class="nav-toggle" for="checkbox"> <i class="fa fa-bars"></i>
+</label>
+    <ul id="menu" class="menu">
+      <li class="dropdown">
+        <span>Why<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/about" class="">QUARKUS とは?</a></li>
+          <li><a href="/developer-joy" class="">開発者の喜び</a></li>
+          <li><a href="/performance" class="">パフォーマンス</a></li>
+          <li><a href="/kubernetes-native" class="">KUBERNETES ネイティブ</a></li>
+          <li><a href="/standards" class="">標準</a></li>
+          <li><a href="/versatility" class="">多用性</a></li>
+          <li><a href="/container-first" class="">コンテナーファースト</a></li>
+          <li class="tertiarydropdown">
+            <span>SPRING をお使いですか?<i class="fas fa-chevron-down"></i></span>
+            <ul class="tertiarymenu">
+              <li><a href="/spring" class="">SPRING オーバービュー</a></li>
+              <li><a href="/spring/migrate/" class="">QUARKUS への移行</a></li>
+            </ul>
+          </li>
+          <li class="tertiarydropdown">
+            <span>AI<i class="fas fa-chevron-down"></i></span>
+            <ul class="tertiarymenu">
+              <li><a href="/ai" class="">AI オーバービュー</a></li>
+              <li><a href="/java-for-ai" class="">AI のための JAVA</a></li>
+              <li><a href="/quarkus-for-ai" class="">なぜ AI に QUARKUS か</a></li>
+              <li><a href="/ai-blueprints" class="">AI ブループリント</a></li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+      <li class="dropdown">
+        <span>Learn<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/get-started" class="">はじめる</a></li>
+          <li><a href="/guides" class="">ドキュメント</a></li>
+          <li><a href="/releases/" class="">リリース</a></li>
+          
+          <!-- Note that quarkus.io is hardcoded here, because the almanac is served from quarkusio/almanac, not by this site (nor by its pt, es, cn and ja sites) -->
+<li><a href="https://quarkus.io/almanac/" class="">リリース年鑑</a></li>
+          <li><a href="/userstories/" class="">ユーザーストーリー</a></li>  
+          <li><a href="/qtips" class="">"Q" TIP ビデオ</a></li>          
+          <li><a href="/books" class="">書籍</a></li>
+          <li><a href="/workshops" class="">ワークショップ</a></li>
+          </ul>
+      </li>
+      <li class="dropdown">
+        <span>Extensions<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          
+          <!-- Note that quarkus.io is hardcoded here, because it is the only url which supports extensions -->
+<li><a href="https://quarkus.io/extensions/" class="">エクステンションを探す</a></li>
+          <li><a href="/faq/#what-is-a-quarkus-extension" class="">エクステンションを使う</a></li>
+          <li><a href="/guides/writing-extensions" class="">エクステンションを作る</a></li>
+          <li><a href="https://hub.quarkiverse.io" class="">エクステンションを共有する</a></li>
+        </ul>
+      </li>
+      <li class="dropdown">
+        <span>Community<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/support/" class="">サポート</a></li>
+          <li><a href="/blog" class="active">ブログ</a></li>
+          <li><a href="/discussion" class="">ディスカッション</a></li>
+          <li><a href="/working-groups" class="">ワーキンググループ</a></li>
+          <li><a href="/insights" class="">ポッドキャスト</a></li>
+          <li><a href="/events" class="">イベント</a></li>
+          <li><a href="/newsletter" class="">ニュースレター</a></li>
+          <li><a href="https://github.com/orgs/quarkusio/projects/13/views/1" class="">ロードマップ</a></li>
+          <li><a href="/benefactors" class="">ベネファクター</a></li>
+          </ul>
+      </li>
+      <li>
+        <a href="https://code.quarkus.io" class="button-cta secondary
+white">コーディングを始める</a>
+      </li>
+      <li class="dropdown">
+        <span><i class="fas fa-globe langicon"></i><i class="fas
+fa-chevron-down"></i></span>
+        <ul class="submenu">
+          <li><a href="https://quarkus.io/blog/quarkus-insights-271-garbage-in-insight-out-document-intelligence-for-ai-infused-java-apps/" >公式 (英語)</a></li>
+          <li><a href="https://pt.quarkus.io/blog/quarkus-insights-271-garbage-in-insight-out-document-intelligence-for-ai-infused-java-apps/">PORTUGUÊS (BR)</a></li>
+          <li><a href="https://es.quarkus.io/blog/quarkus-insights-271-garbage-in-insight-out-document-intelligence-for-ai-infused-java-apps/">ESPAÑOL</a></li>
+          <li><a href="https://cn.quarkus.io/blog/quarkus-insights-271-garbage-in-insight-out-document-intelligence-for-ai-infused-java-apps/">简体中文</a></li>
+          <li><a href="https://ja.quarkus.io/blog/quarkus-insights-271-garbage-in-insight-out-document-intelligence-for-ai-infused-java-apps/">日本語</a></li>
+          </ul>
+      </li>
+      <li>
+        <button type="button" class="modeswitcher" id='theme-toggle'><i class="fas
+fa-sun" aria-hidden="true"></i><i class="fas fa-moon"
+aria-hidden="true"></i><i class="fas fa-cog"
+aria-hidden="true"></i></button>
+      </li>
+    </ul>
+      </nav>
+    </div>
+  </div>
+</div>
+<div class="content">
+<div class="full-width-breadcrumb-bg align-self">
+    <div class="width-12-12">
+        <p class="returnlink"><a href="/blog">Blog</a> <i class="fas fa-chevron-right"></i> Quarkus Insights #271: Garbage In, Insight Out: Document Intelligence for AI-Infused Java Apps</p>
+    </div>
+</div>
+
+<div class="post-page grid-wrapper">
+    <div class="width-8-12 width-12-12-m doc-content">
+        <div class="grid-wrapper">
+            <div class="width-12-12">
+                <div class="post-date">
+                    December 07, 2026
+                    <span class="tags"><a href="/blog/tag/quarkus-insights">#quarkus-insights</a></span>
+                </div>
+                <h1 class="post-title">Quarkus Insights #271: Garbage In, Insight Out: Document Intelligence for AI-Infused Java Apps</h1>
+                <div class="grid-wrapper">
+                    <div class="width-12-12 byline-wrapper">
+                        <div class="byline">
+                            
+                            <img class="headshot" src="https://www.gravatar.com/avatar/79a19dd43fbe2d3767ec71aba84d5ed0" alt="James Cobb avatar">
+                            <a href="/author/jcobb">James Cobb</a>
+                        </div>
+                    </div>
+                    <div class="width-12-12">
+                        <p class="insights-episode">
+                            <i class="fas fa-video"></i>
+                            Summary of Quarkus Insights <a href="https://www.youtube.com/watch?v=DmYtBfNrA8E" target="_blank" rel="noopener">episode #271</a>
+                        </p>
+                    </div>
+                    <div class="width-12-12">
+<div class="paragraph">
+<p>この要約は AI を使用して生成され、人間によってレビューされました。詳細については <a href="https://youtube.com/live/DmYtBfNrA8E">ビデオを視聴</a> してください。</p>
+</div>
+<div class="sect1">
+<h2 id="_quarkus_insights_271_garbage_in_insight_out_document_intelligence_for_ai_infused_java_apps">Quarkus Insights #271: Garbage In, Insight Out: AI 搭載 Java アプリのためのドキュメント・インテリジェンス</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>AI アプリケーションの品質は、そこに投入されるデータに左右されますが、現実世界のデータのほとんどは、マシンが読み取るように設計されていないドキュメントの中に存在します。エピソード 271 では、ホストの Holly Cummins が、いつものホスト席からゲスト席へと入れ替わった Eric Deandrea を迎えます。Eric は、3 つの異なる取り込み戦略を使用して同じ研究論文に同じ質問を投げかけ、抽出とチャンク分割の品質が返ってくる回答をいかに変えるかを示すライブデモを行います。</p>
+</div>
+<div class="paragraph">
+<p><a href="https://github.com/edeandrea/garbage-in-insight-out">アプリケーションのリポジトリー</a> | <a href="https://speakerdeck.com/edeandrea/12-7-26-quarkus-insights-garbage-in-insight-out">プレゼンテーションスライド</a></p>
+</div>
+<iframe width="560" height="315" src="https://www.youtube.com/embed/DmYtBfNrA8E" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_quarkus_news">Quarkus ニュース</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Holly は、Quarkus:Dev の論文募集が前週に締め切られたことを全員に伝え、2 月にプログラムを公開できることを楽しみにしていると述べました。Quarkus 4 リリースの興奮の後、エコシステムでは現在アップデートが展開されています。Eric は Quarkus Superheroes サンプルのアップグレードをテストしながら、Quarkus アップデートレシピに対するバグ報告や修正を行っており、他の人が苦労しなくて済むように先んじて作業を進めています。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_why_document_intelligence_matters">ドキュメント・インテリジェンスが重要な理由</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Eric は、検索拡張生成 (RAG) は昨年のトピックのように感じられるが、ここではユースケースとしてのみ使用していると述べました。ドキュメントの内部を調べて情報を抽出する必要がある場合、その結果を LLM に渡すか、セマンティック検索、ベクトル検索、グラフベース検索に使用するかにかかわらず、同じ手法が適用されます。典型的な例は、人事チームが <a href="https://www.microsoft.com/microsoft-365/sharepoint/collaboration">SharePoint</a> や OneDrive 上にある大量の PowerPoint や PDF ファイルを、従業員が休暇ポリシーについて質問するなどセルフサービス方式で問い合わせたい場合です。</p>
+</div>
+<div class="paragraph">
+<p>RAG パイプラインには 2 つの側面があります。取り込み (Ingestion) は、ドキュメントをチャンクに分割し、埋め込み (embedding) を計算して、それらを埋め込みストアに保存します。検索 (Retrieval) は、ユーザーが質問したときに関連するチャンクを見つけ、モデルに渡します。このエピソードでは取り込みに焦点を当てています。デモではアプリケーションの起動時に実行されますが、本番環境では通常、独立したデータ処理パイプラインになります。</p>
+</div>
+<div class="paragraph">
+<p>テスト用のドキュメントは、ドキュメントレイアウト分析に関する ACM 形式の 2022 年の研究論文で、非常にメタな内容です。2 列構成、埋め込まれた図、表、グラフ、参考文献が含まれており、あらゆる抽出プログラムにとって難しいケースです。PDF は、人間の読者がどこで見ても同じように見えるように構築されており、プログラムが理解するように作られていないため、見出しとそれ以下のテキストを関連付けるのは決して容易ではありません。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_the_demo_setup">デモのセットアップ</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>デモアプリケーションはオープンソースで、 <a href="https://vaadin.com/">Vaadin</a> で構築された Web UI を備えています。Eric は Swing の経験がある人にとって自然に感じられるため、これを好んでいます。Quarkus LangChain4j エクステンションを通じて <a href="https://github.com/langchain4j/langchain4j">LangChain4j</a> を使用し、埋め込みを <a href="https://github.com/pgvector/pgvector">pgvector</a> に保存し、各質問に対して上位 4 つのチャンクを取得します。すべては <a href="https://ollama.com/">Ollama</a> と 300 億パラメーターの <a href="https://qwenlm.github.io/blog/qwen3/">Qwen3</a> モデルを使用してローカルで動作するため、外部への呼び出しやフロンティアモデルのコストは発生しません。より小さなモデルでも同様に失敗したため、結果は一貫しています。</p>
+</div>
+<div class="paragraph">
+<p>Eric は、一度に 1 つの変数を除いて、すべてを一定に保つようにしました。検索側は決して変わりません。各戦略は 1 つのデータベース内に独自のテーブルを持ち、起動時に並列でデータが投入されます。UI では、3 つすべてに対して同時に同じ質問を投げ、各回答の背後にあるチャンクを詳しく調べることができます。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_mode_a_the_naive_approach">モード A: 単純なアプローチ</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>最初の戦略は、多くの人がまず手にするものです。LangChain4j に同梱されている <a href="https://tika.apache.org/">Apache Tika</a> ドキュメントパーサーを使用し、トークンの重複を持たせながら文章ごとにテキストを分割し、各チャンクの前後 2 文を保持する追加のメタデータを付与します。</p>
+</div>
+<div class="paragraph">
+<p>「誰が論文を書いたか？」という質問に対し、これは自信満々に間違った名前を挙げ、その中には IBM 出身者は一人もいませんでした。この論文には実際には 5 人の IBM の著者がおり、冒頭に目立つように、また ACM 参考文献形式のセクションにも記載されています。Tika は代わりに参考文献リストの 5 番目の項目を引用しましたが、これがチャンク分割後に最高のスコアを出したためです。Tika は汎用パーサーであり、コンテンツをページ、表、図に関連付けることができないため、回答を検証するための根拠 (provenance) がありません。また、表や画像も理解できません。</p>
+</div>
+<div class="paragraph">
+<p>Holly と Eric は、この失敗は単なるデモ用の珍事ではないと指摘しました。電子顕微鏡に関する公開された論文が、列をまたいで読み取って無関係なテキストを結合するマシンによってスクレイピングされ、インターネット上に広まった有名な意味不明なフレーズを生み出したことがあります。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_why_a_bigger_model_is_not_the_answer">より大きなモデルが解決策ではない理由</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Eric は、単にリソースを投入して問題を解決しようとすることに対する、よくある反論を挙げました。</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>ビジョンモデル:</strong> ビジョン言語モデルでグラフや表を読み取ると、より多くのトークンとコストがかかり、大規模なビジョンモデルは低速です。これはデモでは許容できますが、本番のパイプラインでは許容されません。</p>
+</li>
+<li>
+<p><strong>より大きなコンテキスト:</strong> ドキュメント全体をより大きなモデルに渡すことは、チャンク分割の問題を単に後回しにするだけです。データが多いほど結果が良くなるわけではありません。これはモデルに過剰な MCP サーバーを与えると混乱するのと同じです。</p>
+</li>
+<li>
+<p><strong>データ主権:</strong> 組織によってはドキュメントをオンラインモデルに送信すること自体が不可能な場合があるため、オンプレミスで小規模なモデルを実行することには意味があります。</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_mode_b_docling_with_the_same_chunking">モード B: 同じチャンク分割を使用した Docling</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><a href="https://docling.ai/">Docling</a> は、 <a href="https://research.ibm.com/">IBM Research</a> で始まったオープンソースのドキュメント・インテリジェンス・プロジェクトです。複数の入力形式を処理し、Markdown、HTML、または要素間の関係を記録するロスレスな JSON 表現を生成するため、データをページ、表、図、キャプションまで遡って追跡できます。 <a href="https://www.ibm.com/products/watsonx">watsonx</a> を通じてサポートが提供されていますが、プロジェクト自体は完全にオープンソースです。</p>
+</div>
+<div class="paragraph">
+<p>Java 開発者にとっての難点は、Docling が Python エコシステムに存在することです。Java 統合では、REST API を公開するコンテナーイメージと通信します。Eric は Thomas Vitali と共に、Docling プロジェクト内に存在しバージョン管理も同期されているフレームワークに依存しないライブラリー <a href="https://github.com/docling-project/docling-java">Docling Java</a> をメンテナンスしています。その上には、Eric が Alex Soto と共同メンテナンスしている <a href="https://github.com/quarkiverse/quarkus-docling">Quarkus Docling エクステンション</a> があり、Dev Services や、Docling UI とその Swagger API を埋め込んだ Dev UI カードを追加します。Thomas は <a href="https://arconia.io/">Arconia</a> 側を所有しており、Docling を Spring Boot に持ち込んでいます。2 人は、Eric が直面していたのと同じ問題を説明する LinkedIn の投稿を見た後に協力することにしました。</p>
+</div>
+<div class="paragraph">
+<p>モード B での唯一の変更点は、LangChain4j のパーサーを Tika から Docling パーサーに入れ替えたことです。これは非同期 API を通じて呼び出されるため、Docling の動作中に HTTP 接続が保持されることはありません。チャンク分割は同一のままです。取得されたチャンクは変わりましたが、モデルは依然として回答を間違え、しかも以前より自信満々でした。抽出だけでは不十分だったのです。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_mode_c_hybrid_chunking_and_provenance">モード C: ハイブリッド・チャンク分割と根拠 (Provenance)</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>モード C では、ドキュメントは Docling に送られ、Docling がドキュメント構造の理解を利用してチャンク分割も行います。同じ質問に対して、今度は 8 ページの ACM 参考文献形式から取得された正しい著者が、リスト項目としてフラグを立てられた状態で返されました。関係性が取り込み時に解決されているため、回答もはるかに速く返ってきました。これは、実行時のスピードのために事前にコストを払うという Quarkus のトレードオフです。</p>
+</div>
+<div class="paragraph">
+<p>1 台のノート PC で Docling、モデル、その他すべてを共有した場合の、およその取り込み時間は以下の通りです。</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>モード A (Tika):</strong> 約 2 秒。</p>
+</li>
+<li>
+<p><strong>モード B (Docling、単純なチャンク分割):</strong> 約 40 秒。</p>
+</li>
+<li>
+<p><strong>モード C (Docling、ハイブリッド・チャンク分割):</strong> 約 45 秒。</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>根拠 (provenance) がベクトルストアのメタデータに保存されているため、LLM を完全にスキップしても、すべてのヒットに対してページ、要素タイプ、および参照を取得できます。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_putting_the_three_modes_to_the_test">3 つのモードのテスト</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Eric は、3 つのモードすべてに対して一連の質問を実行しました。</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>アノテーターの数:</strong> 3 つすべてが正解しましたが、たどり着いた経路は異なり、モード C は 5 ページのアノテーションキャンペーンのセクションを引用しました。</p>
+</li>
+<li>
+<p><strong>特許の割合:</strong> 図には 8 % と示されています。モード A とモード B は、図を要約したテキストから回答を読み取りました。モード C は画像そのもの (3 ページの図 2 として特定) から読み取ろうとしましたが、21 % と答え、これは間違いでした。デモのスライドでは異なる結果が予測されていましたが、それはスライド作成時以降に Docling が変更されていたためです。より洗練されたアプローチが必ずしも優れているとは限らない場合もあります。</p>
+</li>
+<li>
+<p><strong>最適なネットワーク・アーキテクチャー:</strong> 3 つすべてが表 2 から YOLO v5x を選択しました。モード A は拡張されたコンテンツから推論し、モード B は表のキャプションを使用し、モード C は表のデータを直接読み取りました。</p>
+</li>
+<li>
+<p><strong>勝利の差 (Margin of victory):</strong> これには表の読み取りと算術演算の両方が必要でした。Eric がスライドを準備したときはモード C だけが対応できましたが、ライブ実行では 3 つすべてが諦めてしまいました。モード C はデータを持ってはいましたが、計算に失敗しました。</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>この混合した結果が主要な論点へとつながりました。Docling のバージョンを 1 つ上げるだけで結果が変わるため、本番前にパイプラインを評価する方法が必要になります。Eric は、まさにそのトピックに関する講演を行っています。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_docling_and_langchain4j_integration">Docling と LangChain4j の統合</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>統合の度合いに関する Holly の質問に対し、Eric は、LangChain4j は Docling API 全体をミラーリングしているわけではないと説明しました。それはすべての変更を追いかけることになるからです。代わりに、ドキュメントパーサーにカスタムリクエストを渡し、レスポンスを好きなように処理するラムダを提供するか、テキストセグメントを返すデフォルトに依存することができます。呼び出しを単純なメソッド実行にする機能強化が進められています。スレッド間で作業が移動する際のクラスローディングによって発生していた開発モードのスレッドのバグは、すでにアップストリームで修正されており、次回の LangChain4j リリースに含まれる予定です。ハイブリッド・チャンク分割は、現在は Quarkus Docling エクステンションと Docling API を直接経由していますが、保留中の LangChain4j のプルリクエストによってこれが容易になるはずです。Eric はまた、Docling の JSON 出力内の参照を追跡するために、いくつかのコードを書く必要があったことにも言及しました。</p>
+</div>
+<div class="paragraph">
+<p>Holly は Quarkus Tika エクステンションも存在することに触れましたが、Eric は、LangChain4j が Tika パーサーに必要なものをすべて取り込んでくれるため、このケースでは過剰であると述べました。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_key_takeaways">主要な要点</h2>
+<div class="sectionbody">
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><strong>抽出の品質が回答の品質を左右する:</strong> 汎用パーサーは、もっともらしいが間違ったチャンクを高い信頼度で取得する可能性があり、モデルをアップグレードしても不良なチャンクを修正することはできません。</p>
+</li>
+<li>
+<p><strong>小規模なローカルモデルで十分:</strong> 適切な取り込みを行えば、セルフホストされたモデルでも、フロンティアモデルのコストをかけたりドキュメントを外部に送信したりすることなく、良好な回答を生成できます。</p>
+</li>
+<li>
+<p><strong>根拠 (Provenance) が信頼を築く:</strong> 回答の背後にあるページ、要素、参照を知ることで検証が可能になりますが、Tika はそれを提供できません。</p>
+</li>
+<li>
+<p><strong>一度に 1 つの変数のみを変更する:</strong> 抽出とチャンク分割を別々に比較することで、品質が本当にどこから来ているのかがわかります。</p>
+</li>
+<li>
+<p><strong>取り込み時にコストを払い、クエリー時間を節約する:</strong> Docling のハイブリッド・チャンク分割は、事前のコストはかかりますが、検索を高速化します。</p>
+</li>
+<li>
+<p><strong>より高度なものが常に優れているとは限らない:</strong> モード間や Docling のバージョン間で結果が変動したため、本番前にテストと評価を行ってください。</p>
+</li>
+<li>
+<p><strong>Java 開発者には選択肢がある:</strong> Docling Java はフレームワークに依存せず、Quarkus エクステンションは開発モードと Dev UI を追加し、Arconia は Spring Boot ユーザーに提供されます。</p>
+</li>
+</ol>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_conclusion">まとめ</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>ドキュメント・インテリジェンスは、モデルそのものよりも、そこに何を与えるかが重要です。Eric のデモは、構造を認識した抽出とチャンク分割を行い、根拠を保持することで、小規模なローカルモデルがいかに便利になるかを示しています。同時に、結果はバージョンごとに変化するため、測定が必要であることも思い出させてくれます。来週は冬休み前最後の Quarkus Insights で、Tom Cools が Timefold を使ってサンタのクリスマスの配送ルートをどのように計画するかを紹介します。</p>
+</div>
+<div class="sect5">
+<h6 id="_watch_the_full_episode_on_the_quarkus_youtube_channel">エピソードの全編は &lt;a href="https://www.youtube.com/quarkusio"&gt;Quarkus YouTube チャンネル&lt;/a&gt; で視聴できます。</h6>
+
+</div>
+</div>
+</div>                    </div>
+                    <div class="width-12-12">
+                        <p class="insights-episode-footer"><a href="/insights">See all Quarkus Insights episodes &rsaquo;</a></p>
+                    </div>
+                    <div class="width-12-12"><div class="share-page">
+  <a class="share-linkedin" href="https://www.linkedin.com/shareArticle?mini=true&url=https://quarkus.io/blog/quarkus-insights-271-garbage-in-insight-out-document-intelligence-for-ai-infused-java-apps/&title=Quarkus%20Insights%20%23271%3A%20Garbage%20In%2C%20Insight%20Out%3A%20Document%20Intelligence%20for%20AI-Infused%20Java%20Apps" rel="nofollow" target="_blank" title="Share on LinkedIn">
+    <i class="fa-brands fa-linkedin fa-xl"></i>
+  </a>
+  <a class="share-x" href="https://x.com/intent/tweet?text=Quarkus%20Insights%20%23271%3A%20Garbage%20In%2C%20Insight%20Out%3A%20Document%20Intelligence%20for%20AI-Infused%20Java%20Apps&url=https://quarkus.io/blog/quarkus-insights-271-garbage-in-insight-out-document-intelligence-for-ai-infused-java-apps/&via=quarkusio&related=quarkusio" rel="nofollow" target="_blank" title="Share on X">
+    <i class="fa-brands fa-square-x-twitter fa-xl"></i>
+  </a>
+  <a class="share-facebook" href="https://facebook.com/sharer.php?u=https://quarkus.io/blog/quarkus-insights-271-garbage-in-insight-out-document-intelligence-for-ai-infused-java-apps/" rel="nofollow" target="_blank" title="Share on Facebook">
+    <i class="fa-brands fa-square-facebook fa-xl"></i>
+  </a>
+  <a class="share-reddit" href="http://www.reddit.com/submit?url=https://quarkus.io/blog/quarkus-insights-271-garbage-in-insight-out-document-intelligence-for-ai-infused-java-apps/" onclick="window.open(this.href, 'pop-up', 'left=20,top=20,width=900,height=500,toolbar=1,resizable=0'); return false;" title="Share on Reddit" >
+    <i class="fa-brands fa-square-reddit fa-xl"></i>
+  </a>
+  <a class="share-email" href="mailto:?subject=Quarkus%20Insights%20%23271%3A%20Garbage%20In%2C%20Insight%20Out%3A%20Document%20Intelligence%20for%20AI-Infused%20Java%20Apps&amp;body=Quarkus%20Insights%20%23271%3A%20Garbage%20In%2C%20Insight%20Out%3A%20Document%20Intelligence%20for%20AI-Infused%20Java%20Apps%20https://quarkus.io/blog/quarkus-insights-271-garbage-in-insight-out-document-intelligence-for-ai-infused-java-apps/" title="Share via Email" >
+    <i class="fa-solid fa-envelope fa-xl"></i>
+  </a>
+</div>
+</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="post-page grid-wrapper">
+    <div class="width-8-12 width-12-12-m doc-content">
+        <script src="https://giscus.app/client.js"
+                data-repo="quarkusio/quarkus"
+                data-repo-id="MDEwOlJlcG9zaXRvcnkxMzk5MTQ5MzI="
+                data-category="Quarkus Blog/Website"
+                data-category-id="DIC_kwDOCFbutM4CAFFV"
+                data-mapping="og:title"
+                data-reactions-enabled="1"
+                data-emit-metadata="0"
+                data-theme="preferred_color_scheme"
+                data-lang="en"
+                crossorigin="anonymous"
+                async>
+        </script>
+    </div>
+</div>
+
+
+
+
+
+
+
+
+
+</div>
+
+<div class="content project-footer">
+  <div class="footer-section">
+    <div class="logo-wrapper">
+      <a href="/"><img loading="lazy" src="/assets/images/quarkus_logo_horizontal_rgb_reverse.svg" class="project-logo" title="Quarkus" alt="Quarkus"></a>
+    </div>
+  </div>
+  <div class="grid-wrapper">
+    <p class="grid__item width-3-12">Quarkus はオープンです。このプロジェクトのすべての依存関係は、<a href='https://www.apache.org/licenses/LICENSE-2.0' target='_blank'>Apache Software License 2.0</a> または互換性のあるライセンスの下で利用可能です。<i class='fab fa-creative-commons'></i><i class='fab fa-creative-commons-by'></i> <a href='https://creativecommons.org/licenses/by/3.0/' target='_blank'>CC by 3.0</a><br /><br />この Web サイトは Quarkus 上の <a href='https://iamroq.dev/' target='_blank'>Roq</a> で構築され、<a href='https://pages.github.com/' target='_blank'>GitHub Pages</a> でホストされており、完全にオープンソースです。改善にご協力いただける場合は、<a href='https://github.com/quarkusio/quarkusio.github.io' target='_blank'>Web サイトをフォーク</a>して成果を見せてください。</p>
+
+      <div class="width-1-12 project-links">
+        <span>ナビゲーション</span>
+        <ul class="footer-links">
+            <li><a href="/" target="_blank">ホーム</a></li>
+            <li><a href="/about" target="_blank">Quarkusについて</a></li>
+            <li><a href="/blog" target="_blank">ブログ</a></li>
+            <li><a href="/insights" target="_blank">ポッドキャスト</a></li>
+            <li><a href="/events" target="_blank">イベント</a></li>
+            <li><a href="/newsletter" target="_blank">ニュースレター</a></li>
+            <li><a href="/userstories" target="_blank">ユーザーストーリー</a></li>
+            <li><a href="https://github.com/orgs/quarkusio/projects/13/views/1" target="_blank">ロードマップ</a></li>
+            <li><a href="/releases" target="_blank">リリース</a></li>
+            <li><a href="/security" target="_blank">セキュリティ&nbsp;ポリシー</a></li>
+            <li><a href="/usage" target="_blank">使用方法</a></li>
+            <li><a href="/brand" target="_blank">ブランド</a></li>
+            <li><a href="/desktopwallpapers" target="_blank">壁紙</a></li>
+            <li><a href="https://www.redhat.com/en/about/privacy-policy" target="_blank">プライバシーポリシー</a></li>
+            <li><a href="/sitemap" target="_blank">サイトマップ</a></li>
+        </ul>
+      </div>
+      <div class="width-1-12 project-links">
+        <span>フォローする</span>
+        <ul class="footer-links">
+            <li><a href="https://x.com/quarkusio" target="_blank">X</a></li>
+            <li><a href="https://bsky.app/profile/quarkus.io" target="_blank">Bluesky</a></li>
+            <li><a rel="me" href="https://fosstodon.org/@quarkusio" target="_blank">Mastodon</a></li>
+            <li><a href="https://www.threads.com/@quarkusio" target="_blank">Threads</a></li>
+            <li><a href="https://www.facebook.com/quarkusio" target="_blank">Facebook</a></li>
+            <li><a href="https://www.linkedin.com/company/quarkusio/" target="_blank">Linkedin</a></li>
+            <li><a href="https://www.youtube.com/channel/UCaW8QG_QoIk_FnjLgr5eOqg" target="_blank">Youtube</a></li>
+            <li><a href="https://www.tiktok.com/@quarkusio" target="_blank">TikTok</a></li>
+            <li><a href="https://www.instagram.com/quarkusio" target="_blank">Instagram</a></li>
+            <li><a href="https://github.com/quarkusio" target="_blank">GitHub</a></li>
+        </ul>
+      </div>
+      <div class="width-2-12 project-links">
+        <span>ヘルプ</span>
+        <ul class="footer-links">
+            <li><a href="/support" target="_blank">サポート</a></li>
+            <li><a href="/guides" target="_blank">ガイド</a></li>
+            <li><a href="/faq" target="_blank">FAQ</a></li>
+            <li><a href="/get-started" target="_blank">入門</a></li>
+            <li><a href="https://stackoverflow.com/questions/tagged/quarkus" target="_blank">Stack Overflow</a></li>
+            <li><a href="https://github.com/quarkusio/quarkus/discussions" target="_blank">ディスカッション</a></li>
+            <li><a href="https://groups.google.com/forum/#!forum/quarkus-dev" target="_blank">開発メーリングリスト</a></li>
+            <li><a href="https://stats.uptimerobot.com/ze1PfweT2p" target="_blank">Quarkus サービスステータス</a></li>
+        </ul>
+      </div>
+      <div class="width-1-12 project-links">
+        <span>言語</span>
+        <ul class="footer-links">
+            <li><a href=" https://quarkus.io/ " target="_blank">English</a></li>
+            <li><a href="https://pt.quarkus.io/" target="_blank">ポルトガル語 &nbsp;(ブラジル)</a></li>
+            <li><a href=" https://es.quarkus.io/ " target="_blank">Español</a></li>
+            <li><a href="https://cn.quarkus.io/" target="_blank">简体中文</a></li>
+            <li><a href=" https://ja.quarkus.io/ " target="_blank">日本語</a></li>
+        </ul>
+      </div>
+
+      <div class="width-4-12 more-links">
+        <span>Quarkusはコミュニティプロジェクトで構成されています</span>
+        <ul class="footer-links">
+            <li><a href="https://vertx.io/" target="_blank">Eclipse Vert.x</a></li>
+            <li><a href="https://smallrye.io" target="_blank">SmallRye</a></li>
+            <li><a href="https://hibernate.org" target="_blank">Hibernate ORM</a></li>
+            <li><a href="https://netty.io" target="_blank">Netty</a></li>
+            <li><a href="https://resteasy.github.io" target="_blank">RESTEasy</a></li>
+            <li><a href="https://camel.apache.org" target="_blank">Apache Camel</a></li>
+            <li><a href="https://microprofile.io" target="_blank">Eclipse MicroProfile</a></li>
+            <li><a href="https://code.quarkus.io/" target="_blank">その他多数...</a></li>
+        </ul>
+      </div>
+  </div>
+</div>
+<div class="content cf-footer">
+  <div class="flexcontainer">
+    <div class="cf-logo">
+      <a class="cf-logo" href="https://www.commonhaus.org/" target="_blank"><img loading="lazy" src="https://raw.githubusercontent.com/commonhaus/artwork/main/foundation/brand/svg/CF_logo_horizontal_single_reverse.svg" alt="Commonhaus Foundation のロゴ"/></a>
+    </div>
+    <div class="license">
+      Copyright © <a href="/">Quarkus</a>. All rights
+reserved. 商標の詳細については、<a
+href="https://www.commonhaus.org/policies/trademark-policy/">商標ポリシー</a> および
+<a href="https://www.commonhaus.org/trademarks/">商標リスト</a>
+をご確認ください。第三者の商標はそれぞれの所有者に帰属し、ここでの言及はいかなる承認や提携を唆すものではありません。
+    </div>
+  </div>
+</div>
+
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/2.1.4/jquery.min.js" integrity="sha384-8gBf6Y4YYq7Jx97PIqmTwLPin4hxIzQw5aDmUg/DDhul9fFpbbLcLh3nTIIDJKhx" crossorigin="anonymous"></script>
+<script type="text/javascript" src="/assets/javascript/mobile-nav.js"></script>
+<script type="text/javascript" src="/assets/javascript/scroll-down.js"></script>
+<script src="/guides/javascript/config.js" type="text/javascript"></script>
+<script src="/assets/javascript/guides-version-dropdown.js" type="text/javascript"></script>
+<script src="/assets/javascript/guide-nav-drawer.js" type="text/javascript"></script>
+<script src="/assets/javascript/guide-toc-scroll.js" type="text/javascript"></script>
+<script src="/assets/javascript/back-to-top.js" type="text/javascript"></script>
+<script src="/assets/javascript/clipboard.min.js" type="text/javascript"></script>
+<script src="/assets/javascript/copy.js" type="text/javascript"></script>
+<script src="/assets/javascript/asciidoc-tabs.js" type="text/javascript"></script>
+<script src="/assets/javascript/future-date.js" type="text/javascript"></script>
+<script src="/assets/javascript/randomize.js" type="text/javascript"></script>
+<script src="/assets/javascript/time.js" type="text/javascript"></script>
+</body>
+
+</html>

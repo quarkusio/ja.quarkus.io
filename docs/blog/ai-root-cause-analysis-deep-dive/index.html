@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+
+
+
+    <title>AI Root Cause Analysis: Architecture, Testing, and Evaluation - Quarkus</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="
+  connect-src 'self' https://analytics.ossupstream.org/ https://search.quarkus.io https://ajax.googleapis.com;
+  script-src 'self' 'unsafe-inline' 'unsafe-eval'
+      
+      https://app.requestly.io/
+      jsonip.com
+      https://ajax.googleapis.com
+      https://use.fontawesome.com
+      http://www.youtube.com
+      https://giscus.app
+      https://analytics.ossupstream.org/
+      https://app.mailjet.com;
+
+  style-src 'self' https://fonts.googleapis.com https://use.fontawesome.com;
+  img-src 'self' * data:;
+  media-src 'self';
+  frame-src https://www.youtube.com https://player.restream.io https://app.mailjet.com http://xy0p2.mjt.lu https://mj.quarkus.io https://giscus.app;
+  base-uri 'none';
+  object-src 'none';
+  form-action 'none';
+  font-src 'self' https://use.fontawesome.com https://fonts.gstatic.com;" />
+    <script src="/assets/javascript/highlight.pack.js" type="text/javascript"></script>
+    <meta name="description" content="A deep dive into the architecture, analysis pipeline, data filtering, and chaos engineering + LLM-as-judge evaluation framework behind AI Root Cause Analysis.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@QuarkusIO">
+    <meta name="twitter:creator" content="@QuarkusIO">
+    <meta property="og:url" content="https://quarkus.io/blog/ai-root-cause-analysis-deep-dive/" />
+    <meta property="og:title" content="AI Root Cause Analysis: Architecture, Testing, and Evaluation" />
+    <meta property="og:description" content="A deep dive into the architecture, analysis pipeline, data filtering, and chaos engineering + LLM-as-judge evaluation framework behind AI Root Cause Analysis." />
+    <meta property="og:image" content="https://quarkus.io/assets/images/quarkus_card.png" />
+    <link rel="canonical" href="https://quarkus.io/blog/ai-root-cause-analysis-deep-dive/">
+    <link rel="shortcut icon" type="image/png" href="/favicon.ico" >
+    <link rel="stylesheet" href="/guides/stylesheet/config.css" />
+    <script type="module" src="/static/bundle/app-UNQQD6ED.js"></script>
+      <link rel="stylesheet" href="/static/bundle/app-VY37EJVP.css" />
+    <link rel="stylesheet" href="https://use.fontawesome.com/releases/v6.5.2/css/all.css" crossorigin="anonymous">
+    <link rel="alternate" type="application/rss+xml"  href="/feed.xml" title="Quarkus - Supersonic Subatomic Java">
+
+  <!-- SEO ALTERNATES -->
+  <link rel="alternate" type="text/markdown" href="https://quarkus.io/blog/ai-root-cause-analysis-deep-dive/index.md" />
+    <script src="/assets/javascript/hl.js" type="text/javascript"></script>
+    <link rel="alternate" hreflang="x-default" href="https://quarkus.io/" />
+    <script src="/assets/javascript/tracking.js"></script>
+    <script src="/assets/javascript/colormode.js" type="text/javascript"></script>
+
+</head>
+
+<body class="post">
+
+<div class="nav-wrapper">
+  <div class="grid-wrapper">
+    <div class="width-12-12">
+      <input type="checkbox" id="checkbox" />
+      <nav id="main-nav" class="main-nav">
+        <div class="logo-wrapper">
+           <a href="/"><img src="/assets/images/quarkus_logo_horizontal_rgb_600px_reverse.webp" class="project-logo" title="Quarkus" alt="Quarkus"></a>
+        </div>
+    <label class="nav-toggle" for="checkbox"> <i class="fa fa-bars"></i>
+</label>
+    <ul id="menu" class="menu">
+      <li class="dropdown">
+        <span>Why<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/about" class="">QUARKUS とは?</a></li>
+          <li><a href="/developer-joy" class="">開発者の喜び</a></li>
+          <li><a href="/performance" class="">パフォーマンス</a></li>
+          <li><a href="/kubernetes-native" class="">KUBERNETES ネイティブ</a></li>
+          <li><a href="/standards" class="">標準</a></li>
+          <li><a href="/versatility" class="">多用性</a></li>
+          <li><a href="/container-first" class="">コンテナーファースト</a></li>
+          <li class="tertiarydropdown">
+            <span>SPRING をお使いですか?<i class="fas fa-chevron-down"></i></span>
+            <ul class="tertiarymenu">
+              <li><a href="/spring" class="">SPRING オーバービュー</a></li>
+              <li><a href="/spring/migrate/" class="">QUARKUS への移行</a></li>
+            </ul>
+          </li>
+          <li class="tertiarydropdown">
+            <span>AI<i class="fas fa-chevron-down"></i></span>
+            <ul class="tertiarymenu">
+              <li><a href="/ai" class="">AI オーバービュー</a></li>
+              <li><a href="/java-for-ai" class="">AI のための JAVA</a></li>
+              <li><a href="/quarkus-for-ai" class="">なぜ AI に QUARKUS か</a></li>
+              <li><a href="/ai-blueprints" class="">AI ブループリント</a></li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+      <li class="dropdown">
+        <span>Learn<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/get-started" class="">はじめる</a></li>
+          <li><a href="/guides" class="">ドキュメント</a></li>
+          <li><a href="/releases/" class="">リリース</a></li>
+          
+          <!-- Note that quarkus.io is hardcoded here, because the almanac is served from quarkusio/almanac, not by this site (nor by its pt, es, cn and ja sites) -->
+<li><a href="https://quarkus.io/almanac/" class="">リリース年鑑</a></li>
+          <li><a href="/userstories/" class="">ユーザーストーリー</a></li>  
+          <li><a href="/qtips" class="">"Q" TIP ビデオ</a></li>          
+          <li><a href="/books" class="">書籍</a></li>
+          <li><a href="/workshops" class="">ワークショップ</a></li>
+          </ul>
+      </li>
+      <li class="dropdown">
+        <span>Extensions<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          
+          <!-- Note that quarkus.io is hardcoded here, because it is the only url which supports extensions -->
+<li><a href="https://quarkus.io/extensions/" class="">エクステンションを探す</a></li>
+          <li><a href="/faq/#what-is-a-quarkus-extension" class="">エクステンションを使う</a></li>
+          <li><a href="/guides/writing-extensions" class="">エクステンションを作る</a></li>
+          <li><a href="https://hub.quarkiverse.io" class="">エクステンションを共有する</a></li>
+        </ul>
+      </li>
+      <li class="dropdown">
+        <span>Community<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/support/" class="">サポート</a></li>
+          <li><a href="/blog" class="active">ブログ</a></li>
+          <li><a href="/discussion" class="">ディスカッション</a></li>
+          <li><a href="/working-groups" class="">ワーキンググループ</a></li>
+          <li><a href="/insights" class="">ポッドキャスト</a></li>
+          <li><a href="/events" class="">イベント</a></li>
+          <li><a href="/newsletter" class="">ニュースレター</a></li>
+          <li><a href="https://github.com/orgs/quarkusio/projects/13/views/1" class="">ロードマップ</a></li>
+          <li><a href="/benefactors" class="">ベネファクター</a></li>
+          </ul>
+      </li>
+      <li>
+        <a href="https://code.quarkus.io" class="button-cta secondary
+white">コーディングを始める</a>
+      </li>
+      <li class="dropdown">
+        <span><i class="fas fa-globe langicon"></i><i class="fas
+fa-chevron-down"></i></span>
+        <ul class="submenu">
+          <li><a href="https://quarkus.io/blog/ai-root-cause-analysis-deep-dive/" >公式 (英語)</a></li>
+          <li><a href="https://pt.quarkus.io/blog/ai-root-cause-analysis-deep-dive/">PORTUGUÊS (BR)</a></li>
+          <li><a href="https://es.quarkus.io/blog/ai-root-cause-analysis-deep-dive/">ESPAÑOL</a></li>
+          <li><a href="https://cn.quarkus.io/blog/ai-root-cause-analysis-deep-dive/">简体中文</a></li>
+          <li><a href="https://ja.quarkus.io/blog/ai-root-cause-analysis-deep-dive/">日本語</a></li>
+          </ul>
+      </li>
+      <li>
+        <button type="button" class="modeswitcher" id='theme-toggle'><i class="fas
+fa-sun" aria-hidden="true"></i><i class="fas fa-moon"
+aria-hidden="true"></i><i class="fas fa-cog"
+aria-hidden="true"></i></button>
+      </li>
+    </ul>
+      </nav>
+    </div>
+  </div>
+</div>
+<div class="content">
+<div class="full-width-breadcrumb-bg align-self">
+    <div class="width-12-12">
+        <p class="returnlink"><a href="/blog">Blog</a> <i class="fas fa-chevron-right"></i> AI Root Cause Analysis: Architecture, Testing, and Evaluation</p>
+    </div>
+</div>
+
+<div class="post-page grid-wrapper">
+    <div class="width-8-12 width-12-12-m doc-content">
+        <div class="grid-wrapper">
+            <div class="width-12-12">
+                <div class="post-date">
+                    November 17, 2026
+                    <span class="tags"><a href="/blog/tag/ai">#ai</a><a href="/blog/tag/extension">#extension</a><a href="/blog/tag/development-tips">#development-tips</a></span>
+                </div>
+                <h1 class="post-title">AI Root Cause Analysis: Architecture, Testing, and Evaluation</h1>
+                <div class="grid-wrapper">
+                    <div class="width-12-12 byline-wrapper">
+                        <div class="byline">
+                            
+                            <img class="headshot" src="https://www.gravatar.com/avatar/99ae6aa3882f030befcb609768c778d1" alt="Ales Justin avatar">
+                            <a href="/author/alesj">Ales Justin</a>
+                        </div>
+                    </div>
+                    <div class="width-12-12">
+<div class="paragraph">
+<p><a href="/blog/ai-root-cause-analysis/">導入ポスト</a> では、AI Root Cause Analysis (AI 原因分析) の機能と開始方法を紹介しました。このポストでは、アーキテクチャー、分析パイプライン、テレメトリーデータを LLM のコンテキスト制限内に収める方法、そして LLM-as-judge (評価者としての LLM) によるカオスエンジニアリングを用いた分析品質のテスト方法について、さらに深く掘り下げます。</p>
+</div>
+<div class="sect1">
+<h2 id="_architecture">アーキテクチャ</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>このシステムは、オブザーバビリティースタックを介して監視対象のアプリケーションを AI 分析エンジンに接続するレイヤー構造のアーキテクチャーを採用しています。</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="architecture.svg" alt="Architecture" width="100%">
+</div>
+</div>
+<div class="paragraph">
+<p>アプリケーションには OpenTelemetry の実装が必要なだけで、コードの変更は一切不要です。AI モジュールは MCP を介して既存の LGTM スタックに接続し、オプションとして Quarkus Dev MCP を介して実行中の Quarkus アプリケーションに接続して、ソースコードの調査やダッシュボードの生成を行います。</p>
+</div>
+<div class="paragraph">
+<p>AI モジュールは、約 290 行のシステムプロンプトに裏打ちされた <a href="https://docs.langchain4j.dev/">LangChain4j</a> の <code>@RegisterAiService</code> インターフェイスを使用しています。このプロンプトは、3 方向のテレメトリー相関、カオス検出パターン、重大度分類、および構造化された出力フォーマットについて LLM に指示を与えます。</p>
+</div>
+<div class="paragraph">
+<p>分析中、LLM には 5 つのツールが公開されます。</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 66.6667%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">ツール</th>
+<th class="tableblock halign-left valign-top">提供されるもの</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>provideLastNTraceIds</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Tempo (TraceQL) からの直近のトレース ID</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>traceById</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">特定のトレースの完全なトレースデータ</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>logsWithTraceId</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">トレースに関連付けられた Loki ログ</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>getRootSpanStartTime</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">メトリクス・クエリー用のタイムスタンプ</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>getAllMetricsForDatetime</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ある時点での Prometheus メトリクス</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>LLM はこれらのツールを自律的にオーケストレートします。どのトレースが興味深いかを判断し、そのログを取得し、メトリクスを確認し、反復的に分析を構築します。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_the_analysis_pipeline">分析パイプライン</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><code>GET /analyze/{n}</code> を実行すると、以下のシーケンスが展開されます。</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><strong>ツールのディスパッチ</strong>&#8201;&#8212;&#8201;AI モジュールがシステムプロンプトとツール定義を LLM に送信します。</p>
+</li>
+<li>
+<p><strong>トレースの取得</strong>&#8201;&#8212;&#8201;LLM が <code>provideLastNTraceIds</code> を呼び出して、直近 N 個のトレースを取得します。</p>
+</li>
+<li>
+<p><strong>トレースごとの調査</strong>&#8201;&#8212;&#8201;各トレースについて、LLM は <code>StripMcpClient</code> を介して完全なトレースデータと関連ログを取得します。このクライアントは、SDK のノイズ、localhost 属性、および冗長なフィールドを削除します。</p>
+</li>
+<li>
+<p><strong>メトリクスのコンテキスト</strong>&#8201;&#8212;&#8201;LLM は、ルートスパンの開始時刻における Prometheus メトリクスを照会します。フィルタリングレイヤーにより、Netty/OTel の内部情報、静的なカウンター、ヒストグラムバケットの詳細は削除されます。</p>
+</li>
+<li>
+<p><strong>分析の合成</strong>&#8201;&#8212;&#8201;LLM は、根本原因、最も遅い操作、エラーパターン、およびトレース間の相関を網羅した、トレースごとのセクションを含む構造化レポートを生成します。</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>ソースコードの調査またはダッシュボード生成が有効な場合、<code>DevMcpAiService</code> を使用した分析後パイプラインが起動します。これは、Dev MCP ツールを使用してアプリケーションのソースコードを読み取り、Grafana ダッシュボードの JSON を各ワークスペースに書き戻す別の <code>@RegisterAiService</code> です。</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="blog-deep-analysis-pipeline.svg" alt="Analysis Pipeline" width="100%">
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_data_filtering_staying_within_context_limits">データフィルタリング: コンテキスト制限内への維持</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>エンジニアリング上の最も困難な課題の 1 つは、シグナルを保持しながらテレメトリーデータを LLM のコンテキスト制限内に収めることです。<code>StripMcpClient</code> デコレーターは、ツールごとにフィルタリング機能を適用します。</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>トレース</strong>: SDK メタデータ (<code>telemetry.sdk.<strong></code>, <code>otel.</strong></code>)、localhost 属性、およびインストルメンテーションライブラリーの詳細を削除します。</p>
+</li>
+<li>
+<p><strong>ログ</strong>: SDK メタデータ、冗長なフィールド、およびトレーススパンに既に存在する重複情報を削除します。</p>
+</li>
+<li>
+<p><strong>メトリクス</strong>: Netty の内部情報、静的/定数値、ヒストグラムバケットの詳細、およびリージョンごとのメトリクス詳細を削除し、586 個のエントリーを約 35 個に削減します。</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>また、システムプロンプトは、たとえ Prometheus メトリクスで確認できなくても、カオス関連のログエントリーを信頼できる証拠として扱うよう LLM に指示します。これは、特定の時点のメトリクススナップショットでは、ログが捉えている一時的な負荷スパイクを見逃す可能性があるためです。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_testing_with_chaos_engineering">カオスエンジニアリングによるテスト</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>AI 搭載の分析ツールをどのようにテストすればよいでしょうか。根本原因が判明している現実的な失敗シナリオと、分析品質をスコアリングするための客観的な方法が必要です。AI Root Cause Analysis は、カオスエンジニアリングと LLM-as-judge による評価を組み合わせてこれを解決します。</p>
+</div>
+<div class="sect2">
+<h3 id="_chaos_scenarios">カオスシナリオ</h3>
+<div class="paragraph">
+<p>このプロジェクトには、設定可能なカオス障害モードを備えた、分散マイクロサービスをシミュレートするテスト用アプリケーションが含まれています。これらは <code>GET /chaos?type={type}&amp;intensity={value}</code> を通じて 11 種類のカオスタイプを公開します。</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 66.6667%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">カオスタイプ</th>
+<th class="tableblock halign-left valign-top">内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>delay</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">設定されたミリ秒数だけ Thread.sleep を実行</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>memory</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">N MB を割り当て (リクエスト後に解放)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>cpu</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">N ミリ秒間 CPU 使用率を上昇させるループを実行</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>leak</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">N MB を割り当て (解放されない)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>error</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ランダムな 5xx WebApplicationException</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>exception</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">未処理の RuntimeException (HTTP 500)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>threadpool</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CountDownLatch を介して 10 スレッドをブロック</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>contention</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">10 スレッドが synchronized ロックを競合</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>gc</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">急速な割り当て/解放による GC 負荷の上昇</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>intermittent</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">設定された頻度でのランダムな失敗</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>deadlock</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">競合するロックにより 2 つのスレッドがデッドロック</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect2">
+<h3 id="_database_and_weather_chaos">データベースと天候のカオス</h3>
+<div class="paragraph">
+<p>アプリケーションレベルのカオスに加え、テストスイートは <a href="https://github.com/Shopify/toxiproxy"><strong>Toxiproxy</strong></a> を使用してインフラストラクチャーレベルの障害もカバーしています。これは、ネットワークレイヤーで遅延の注入、接続の切断、帯域幅の制限を行うことができる TCP プロキシです。</p>
+</div>
+<div class="paragraph">
+<p><strong>データベースのカオス</strong> は、JDBC 接続を Toxiproxy 経由で MySQL にルーティングします。</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="blog-db-chaos.svg" alt="DB Chaos Testing" width="100%">
+</div>
+</div>
+<div class="paragraph">
+<p>テストには、スロークエリー (3 秒の遅延注入)、接続プールの枯渇 (4 秒の遅延 + 小さなプール + 同時リクエスト)、および完全なデータベース停止 (接続切断) が含まれます。JDBC テレメトリーは個別のデータベースクリースパンを作成するため、AI は <code>GET /poke (3019ms) &#8594; SELECT &#8230;&#8203; (3015ms)</code> のような遷移を確認し、データベースレベルの根本原因を特定できます。</p>
+</div>
+<div class="paragraph">
+<p><strong>Weather API のカオス</strong> は、REST クライアントの呼び出しを Toxiproxy 経由で外部 API にルーティングします。</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="blog-weather-chaos.svg" alt="Weather Chaos Testing" width="100%">
+</div>
+</div>
+<div class="paragraph">
+<p>テストには、外部 API レスポンスの遅延や完全な API 停止が含まれます。</p>
+</div>
+<div class="paragraph">
+<p>アプリケーションコードの変更は必要ありません。カオスは Toxiproxy REST API を介して純粋にネットワークレイヤーで注入されます。</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_the_evaluation_mechanism_llm_as_judge">評価メカニズム: LLM-as-Judge</h3>
+<div class="paragraph">
+<p>各統合テストは、同じパターンに従います。</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>テスト用アプリケーションに <strong>カオスを注入</strong> する (ベースラインテストの場合は何もしない)</p>
+</li>
+<li>
+<p>テレメトリーが LGTM に伝播するのを <strong>待機</strong> する</p>
+</li>
+<li>
+<p><code>GET /analyze/{n}</code> を介して <strong>分析を実行</strong> する</p>
+</li>
+<li>
+<p>すべてのツール出力 (LLM が見た生のテレメトリーデータ) を <strong>キャプチャー</strong> する</p>
+</li>
+<li>
+<p>別の LLM 呼び出しを使用して分析を <strong>スコアリング</strong> する</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>スコアリングには <code>AnalysisEvaluationStrategy</code> が使用され、以下を含む詳細な評価プロンプトを構築します。</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>AI が分析した元のテレメトリーデータ (トレース、ログ、メトリクス)</p>
+</li>
+<li>
+<p>分析に使用されたシステムプロンプト</p>
+</li>
+<li>
+<p>評価対象の分析出力</p>
+</li>
+<li>
+<p>シナリオ固有の評価基準</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>次に、判定 LLM (<code>EvaluationJudge</code>) が 4 つの次元で分析をスコアリングします。各次元は 0 〜 25 ポイントです。</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 66.6667%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">次元</th>
+<th class="tableblock halign-left valign-top">測定内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>完全性 (Completeness)</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">テレメトリーに存在するすべての問題を検出できたか?</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>正確性 (Accuracy)</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">特定された根本原因は正しいか?</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>相関品質 (Correlation Quality)</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">トレース、ログ、メトリクスを適切に関連付けられたか?</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>アクション可能性 (Actionability)</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">改善案は有用で具体的か?</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>合格しきい値はデフォルトで <strong>70/100</strong> です。テストスクリプトごとに <code>EVALUATION_THRESHOLD</code> を設定して上書きできます。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">export EVALUATION_THRESHOLD=80
+./run-integration-test.sh chaos                    # chaos tests with threshold 80
+./run-integration-test.sh db grok grok             # DB tests with threshold 80</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>スコアがしきい値を下回った場合、評価結果には <strong>プロンプト改善の提案</strong> も出力されます。これは、分析品質を向上させるためのシステムプロンプトへの具体的な変更案です。これにより、テスト実行、スコア取得、プロンプト改善、テスト再実行というフィードバックループが生まれます。</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_cross_llm_combinations">クロス LLM の組み合わせ</h3>
+<div class="paragraph">
+<p>重要な設計上の選択として、<strong>分析担当 LLM</strong> と <strong>スコアリング担当 LLM</strong> に異なるプロバイダーを使用できる点があります。これにより、自己評価のバイアスを防ぐことができます。LLM が自身の出力をスコアリングすると、体系的に甘くなる可能性があるためです。</p>
+</div>
+<div class="paragraph">
+<p>テストスクリプトは、あらゆる組み合わせをサポートしています。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">./run-integration-test.sh chaos openai grok     # AI=OpenAI, scorer=Grok
+./run-integration-test.sh chaos grok openai     # AI=Grok, scorer=OpenAI
+./run-integration-test.sh db openai grok        # DB tests, cross-provider
+./run-integration-test.sh weather grok grok     # Weather tests, same provider</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>プロバイダーの組み合わせにかかわらず、全 19 個のテストシナリオがパスします。</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 20%;">
+<col style="width: 20%;">
+<col style="width: 20%;">
+<col style="width: 20%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">AI プロバイダー</th>
+<th class="tableblock halign-left valign-top">スコアラー</th>
+<th class="tableblock halign-left valign-top">カオス</th>
+<th class="tableblock halign-left valign-top">DB</th>
+<th class="tableblock halign-left valign-top">天候</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">OpenAI</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Grok</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">12/12</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4/4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3/3</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Grok</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">OpenAI</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">12/12</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4/4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3/3</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">OpenAI</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">OpenAI</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">12/12</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4/4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3/3</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Grok</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Grok</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">12/12</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4/4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3/3</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>異なるプロバイダー間の組み合わせ (OpenAI/Grok、Grok/OpenAI) は最も重要です。これらは分析品質が本物であることを検証するものであり、ある LLM が自分自身や他の LLM の出力に対して甘い評価を下した結果ではないことを証明します。</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_whats_next">今後の展望</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>このプロジェクトは拡張性を重視して設計されています。新しい LLM プロバイダーの追加は Maven プロファイルと Quarkus 設定だけで済み、新しいカオスタイプの追加はテストアプリケーションのカオスエンドポイントにメソッドを追加するだけです。評価フレームワークは、あらゆる変更をテストマトリクス全体に対して自動的に検証します。</p>
+</div>
+<div class="paragraph">
+<p>AI Root Cause Analysis は <a href="https://github.com/quarkiverse/quarkus-ai-rca">Quarkiverse プロジェクト</a> です。コントリビューション、フィードバック、およびさまざまなアプリケーションアーキテクチャーでのテストを歓迎します。</p>
+</div>
+</div>
+</div>                    </div>
+                    <div class="width-12-12"><div class="share-page">
+  <a class="share-linkedin" href="https://www.linkedin.com/shareArticle?mini=true&url=https://quarkus.io/blog/ai-root-cause-analysis-deep-dive/&title=AI%20Root%20Cause%20Analysis%3A%20Architecture%2C%20Testing%2C%20and%20Evaluation" rel="nofollow" target="_blank" title="Share on LinkedIn">
+    <i class="fa-brands fa-linkedin fa-xl"></i>
+  </a>
+  <a class="share-x" href="https://x.com/intent/tweet?text=AI%20Root%20Cause%20Analysis%3A%20Architecture%2C%20Testing%2C%20and%20Evaluation&url=https://quarkus.io/blog/ai-root-cause-analysis-deep-dive/&via=quarkusio&related=quarkusio" rel="nofollow" target="_blank" title="Share on X">
+    <i class="fa-brands fa-square-x-twitter fa-xl"></i>
+  </a>
+  <a class="share-facebook" href="https://facebook.com/sharer.php?u=https://quarkus.io/blog/ai-root-cause-analysis-deep-dive/" rel="nofollow" target="_blank" title="Share on Facebook">
+    <i class="fa-brands fa-square-facebook fa-xl"></i>
+  </a>
+  <a class="share-reddit" href="http://www.reddit.com/submit?url=https://quarkus.io/blog/ai-root-cause-analysis-deep-dive/" onclick="window.open(this.href, 'pop-up', 'left=20,top=20,width=900,height=500,toolbar=1,resizable=0'); return false;" title="Share on Reddit" >
+    <i class="fa-brands fa-square-reddit fa-xl"></i>
+  </a>
+  <a class="share-email" href="mailto:?subject=AI%20Root%20Cause%20Analysis%3A%20Architecture%2C%20Testing%2C%20and%20Evaluation&amp;body=AI%20Root%20Cause%20Analysis%3A%20Architecture%2C%20Testing%2C%20and%20Evaluation%20https://quarkus.io/blog/ai-root-cause-analysis-deep-dive/" title="Share via Email" >
+    <i class="fa-solid fa-envelope fa-xl"></i>
+  </a>
+</div>
+</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="post-page grid-wrapper">
+    <div class="width-8-12 width-12-12-m doc-content">
+        <script src="https://giscus.app/client.js"
+                data-repo="quarkusio/quarkus"
+                data-repo-id="MDEwOlJlcG9zaXRvcnkxMzk5MTQ5MzI="
+                data-category="Quarkus Blog/Website"
+                data-category-id="DIC_kwDOCFbutM4CAFFV"
+                data-mapping="og:title"
+                data-reactions-enabled="1"
+                data-emit-metadata="0"
+                data-theme="preferred_color_scheme"
+                data-lang="en"
+                crossorigin="anonymous"
+                async>
+        </script>
+    </div>
+</div>
+
+
+
+
+
+
+
+
+
+</div>
+
+<div class="content project-footer">
+  <div class="footer-section">
+    <div class="logo-wrapper">
+      <a href="/"><img loading="lazy" src="/assets/images/quarkus_logo_horizontal_rgb_reverse.svg" class="project-logo" title="Quarkus" alt="Quarkus"></a>
+    </div>
+  </div>
+  <div class="grid-wrapper">
+    <p class="grid__item width-3-12">Quarkus はオープンです。このプロジェクトのすべての依存関係は、<a href='https://www.apache.org/licenses/LICENSE-2.0' target='_blank'>Apache Software License 2.0</a> または互換性のあるライセンスの下で利用可能です。<i class='fab fa-creative-commons'></i><i class='fab fa-creative-commons-by'></i> <a href='https://creativecommons.org/licenses/by/3.0/' target='_blank'>CC by 3.0</a><br /><br />この Web サイトは Quarkus 上の <a href='https://iamroq.dev/' target='_blank'>Roq</a> で構築され、<a href='https://pages.github.com/' target='_blank'>GitHub Pages</a> でホストされており、完全にオープンソースです。改善にご協力いただける場合は、<a href='https://github.com/quarkusio/quarkusio.github.io' target='_blank'>Web サイトをフォーク</a>して成果を見せてください。</p>
+
+      <div class="width-1-12 project-links">
+        <span>ナビゲーション</span>
+        <ul class="footer-links">
+            <li><a href="/" target="_blank">ホーム</a></li>
+            <li><a href="/about" target="_blank">Quarkusについて</a></li>
+            <li><a href="/blog" target="_blank">ブログ</a></li>
+            <li><a href="/insights" target="_blank">ポッドキャスト</a></li>
+            <li><a href="/events" target="_blank">イベント</a></li>
+            <li><a href="/newsletter" target="_blank">ニュースレター</a></li>
+            <li><a href="/userstories" target="_blank">ユーザーストーリー</a></li>
+            <li><a href="https://github.com/orgs/quarkusio/projects/13/views/1" target="_blank">ロードマップ</a></li>
+            <li><a href="/releases" target="_blank">リリース</a></li>
+            <li><a href="/security" target="_blank">セキュリティ&nbsp;ポリシー</a></li>
+            <li><a href="/usage" target="_blank">使用方法</a></li>
+            <li><a href="/brand" target="_blank">ブランド</a></li>
+            <li><a href="/desktopwallpapers" target="_blank">壁紙</a></li>
+            <li><a href="https://www.redhat.com/en/about/privacy-policy" target="_blank">プライバシーポリシー</a></li>
+            <li><a href="/sitemap" target="_blank">サイトマップ</a></li>
+        </ul>
+      </div>
+      <div class="width-1-12 project-links">
+        <span>フォローする</span>
+        <ul class="footer-links">
+            <li><a href="https://x.com/quarkusio" target="_blank">X</a></li>
+            <li><a href="https://bsky.app/profile/quarkus.io" target="_blank">Bluesky</a></li>
+            <li><a rel="me" href="https://fosstodon.org/@quarkusio" target="_blank">Mastodon</a></li>
+            <li><a href="https://www.threads.com/@quarkusio" target="_blank">Threads</a></li>
+            <li><a href="https://www.facebook.com/quarkusio" target="_blank">Facebook</a></li>
+            <li><a href="https://www.linkedin.com/company/quarkusio/" target="_blank">Linkedin</a></li>
+            <li><a href="https://www.youtube.com/channel/UCaW8QG_QoIk_FnjLgr5eOqg" target="_blank">Youtube</a></li>
+            <li><a href="https://www.tiktok.com/@quarkusio" target="_blank">TikTok</a></li>
+            <li><a href="https://www.instagram.com/quarkusio" target="_blank">Instagram</a></li>
+            <li><a href="https://github.com/quarkusio" target="_blank">GitHub</a></li>
+        </ul>
+      </div>
+      <div class="width-2-12 project-links">
+        <span>ヘルプ</span>
+        <ul class="footer-links">
+            <li><a href="/support" target="_blank">サポート</a></li>
+            <li><a href="/guides" target="_blank">ガイド</a></li>
+            <li><a href="/faq" target="_blank">FAQ</a></li>
+            <li><a href="/get-started" target="_blank">入門</a></li>
+            <li><a href="https://stackoverflow.com/questions/tagged/quarkus" target="_blank">Stack Overflow</a></li>
+            <li><a href="https://github.com/quarkusio/quarkus/discussions" target="_blank">ディスカッション</a></li>
+            <li><a href="https://groups.google.com/forum/#!forum/quarkus-dev" target="_blank">開発メーリングリスト</a></li>
+            <li><a href="https://stats.uptimerobot.com/ze1PfweT2p" target="_blank">Quarkus サービスステータス</a></li>
+        </ul>
+      </div>
+      <div class="width-1-12 project-links">
+        <span>言語</span>
+        <ul class="footer-links">
+            <li><a href=" https://quarkus.io/ " target="_blank">English</a></li>
+            <li><a href="https://pt.quarkus.io/" target="_blank">ポルトガル語 &nbsp;(ブラジル)</a></li>
+            <li><a href=" https://es.quarkus.io/ " target="_blank">Español</a></li>
+            <li><a href="https://cn.quarkus.io/" target="_blank">简体中文</a></li>
+            <li><a href=" https://ja.quarkus.io/ " target="_blank">日本語</a></li>
+        </ul>
+      </div>
+
+      <div class="width-4-12 more-links">
+        <span>Quarkusはコミュニティプロジェクトで構成されています</span>
+        <ul class="footer-links">
+            <li><a href="https://vertx.io/" target="_blank">Eclipse Vert.x</a></li>
+            <li><a href="https://smallrye.io" target="_blank">SmallRye</a></li>
+            <li><a href="https://hibernate.org" target="_blank">Hibernate ORM</a></li>
+            <li><a href="https://netty.io" target="_blank">Netty</a></li>
+            <li><a href="https://resteasy.github.io" target="_blank">RESTEasy</a></li>
+            <li><a href="https://camel.apache.org" target="_blank">Apache Camel</a></li>
+            <li><a href="https://microprofile.io" target="_blank">Eclipse MicroProfile</a></li>
+            <li><a href="https://code.quarkus.io/" target="_blank">その他多数...</a></li>
+        </ul>
+      </div>
+  </div>
+</div>
+<div class="content cf-footer">
+  <div class="flexcontainer">
+    <div class="cf-logo">
+      <a class="cf-logo" href="https://www.commonhaus.org/" target="_blank"><img loading="lazy" src="https://raw.githubusercontent.com/commonhaus/artwork/main/foundation/brand/svg/CF_logo_horizontal_single_reverse.svg" alt="Commonhaus Foundation のロゴ"/></a>
+    </div>
+    <div class="license">
+      Copyright © <a href="/">Quarkus</a>. All rights
+reserved. 商標の詳細については、<a
+href="https://www.commonhaus.org/policies/trademark-policy/">商標ポリシー</a> および
+<a href="https://www.commonhaus.org/trademarks/">商標リスト</a>
+をご確認ください。第三者の商標はそれぞれの所有者に帰属し、ここでの言及はいかなる承認や提携を唆すものではありません。
+    </div>
+  </div>
+</div>
+
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/2.1.4/jquery.min.js" integrity="sha384-8gBf6Y4YYq7Jx97PIqmTwLPin4hxIzQw5aDmUg/DDhul9fFpbbLcLh3nTIIDJKhx" crossorigin="anonymous"></script>
+<script type="text/javascript" src="/assets/javascript/mobile-nav.js"></script>
+<script type="text/javascript" src="/assets/javascript/scroll-down.js"></script>
+<script src="/guides/javascript/config.js" type="text/javascript"></script>
+<script src="/assets/javascript/guides-version-dropdown.js" type="text/javascript"></script>
+<script src="/assets/javascript/guide-nav-drawer.js" type="text/javascript"></script>
+<script src="/assets/javascript/guide-toc-scroll.js" type="text/javascript"></script>
+<script src="/assets/javascript/back-to-top.js" type="text/javascript"></script>
+<script src="/assets/javascript/clipboard.min.js" type="text/javascript"></script>
+<script src="/assets/javascript/copy.js" type="text/javascript"></script>
+<script src="/assets/javascript/asciidoc-tabs.js" type="text/javascript"></script>
+<script src="/assets/javascript/future-date.js" type="text/javascript"></script>
+<script src="/assets/javascript/randomize.js" type="text/javascript"></script>
+<script src="/assets/javascript/time.js" type="text/javascript"></script>
+</body>
+
+</html>
