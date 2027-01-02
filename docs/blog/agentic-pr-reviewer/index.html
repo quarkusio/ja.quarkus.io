@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+
+
+
+    <title>Debates, voting, and reflection loops: composing an agentic PR reviewer that costs less than a dollar - Quarkus</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="
+  connect-src 'self' https://analytics.ossupstream.org/ https://search.quarkus.io https://ajax.googleapis.com;
+  script-src 'self' 'unsafe-inline' 'unsafe-eval'
+      
+      https://app.requestly.io/
+      jsonip.com
+      https://ajax.googleapis.com
+      https://use.fontawesome.com
+      http://www.youtube.com
+      https://giscus.app
+      https://analytics.ossupstream.org/
+      https://app.mailjet.com;
+
+  style-src 'self' https://fonts.googleapis.com https://use.fontawesome.com;
+  img-src 'self' * data:;
+  media-src 'self';
+  frame-src https://www.youtube.com https://player.restream.io https://app.mailjet.com http://xy0p2.mjt.lu https://mj.quarkus.io https://giscus.app;
+  base-uri 'none';
+  object-src 'none';
+  form-action 'none';
+  font-src 'self' https://use.fontawesome.com https://fonts.gstatic.com;" />
+    <script src="/assets/javascript/highlight.pack.js" type="text/javascript"></script>
+    <meta name="description" content="How an agentic GitHub pull request reviewer, built with Quarkus LangChain4j, combines a decision router, debates, voting, reflection loops and a human in the loop, with the right model for each step and a cost cap.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@QuarkusIO">
+    <meta name="twitter:creator" content="@QuarkusIO">
+    <meta property="og:url" content="https://quarkus.io/blog/agentic-pr-reviewer/" />
+    <meta property="og:title" content="Debates, voting, and reflection loops: composing an agentic PR reviewer that costs less than a dollar" />
+    <meta property="og:description" content="How an agentic GitHub pull request reviewer, built with Quarkus LangChain4j, combines a decision router, debates, voting, reflection loops and a human in the loop, with the right model for each step and a cost cap." />
+    <meta property="og:image" content="https://quarkus.io/assets/images/quarkus_card.png" />
+    <link rel="canonical" href="https://quarkus.io/blog/agentic-pr-reviewer/">
+    <link rel="shortcut icon" type="image/png" href="/favicon.ico" >
+    <link rel="stylesheet" href="/guides/stylesheet/config.css" />
+    <script type="module" src="/static/bundle/app-UNQQD6ED.js"></script>
+      <link rel="stylesheet" href="/static/bundle/app-VY37EJVP.css" />
+    <link rel="stylesheet" href="https://use.fontawesome.com/releases/v6.5.2/css/all.css" crossorigin="anonymous">
+    <link rel="alternate" type="application/rss+xml"  href="/feed.xml" title="Quarkus - Supersonic Subatomic Java">
+
+  <!-- SEO ALTERNATES -->
+  <link rel="alternate" type="text/markdown" href="https://quarkus.io/blog/agentic-pr-reviewer/index.md" />
+    <script src="/assets/javascript/hl.js" type="text/javascript"></script>
+    <link rel="alternate" hreflang="x-default" href="https://quarkus.io/" />
+    <script src="/assets/javascript/tracking.js"></script>
+    <script src="/assets/javascript/colormode.js" type="text/javascript"></script>
+
+</head>
+
+<body class="post">
+
+<div class="nav-wrapper">
+  <div class="grid-wrapper">
+    <div class="width-12-12">
+      <input type="checkbox" id="checkbox" />
+      <nav id="main-nav" class="main-nav">
+        <div class="logo-wrapper">
+           <a href="/"><img src="/assets/images/quarkus_logo_horizontal_rgb_600px_reverse.webp" class="project-logo" title="Quarkus" alt="Quarkus"></a>
+        </div>
+    <label class="nav-toggle" for="checkbox"> <i class="fa fa-bars"></i>
+</label>
+    <ul id="menu" class="menu">
+      <li class="dropdown">
+        <span>Why<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/about" class="">QUARKUS とは?</a></li>
+          <li><a href="/developer-joy" class="">開発者の喜び</a></li>
+          <li><a href="/performance" class="">パフォーマンス</a></li>
+          <li><a href="/kubernetes-native" class="">KUBERNETES ネイティブ</a></li>
+          <li><a href="/standards" class="">標準</a></li>
+          <li><a href="/versatility" class="">多用性</a></li>
+          <li><a href="/container-first" class="">コンテナーファースト</a></li>
+          <li class="tertiarydropdown">
+            <span>SPRING をお使いですか?<i class="fas fa-chevron-down"></i></span>
+            <ul class="tertiarymenu">
+              <li><a href="/spring" class="">SPRING オーバービュー</a></li>
+              <li><a href="/spring/migrate/" class="">QUARKUS への移行</a></li>
+            </ul>
+          </li>
+          <li class="tertiarydropdown">
+            <span>AI<i class="fas fa-chevron-down"></i></span>
+            <ul class="tertiarymenu">
+              <li><a href="/ai" class="">AI オーバービュー</a></li>
+              <li><a href="/java-for-ai" class="">AI のための JAVA</a></li>
+              <li><a href="/quarkus-for-ai" class="">なぜ AI に QUARKUS か</a></li>
+              <li><a href="/ai-blueprints" class="">AI ブループリント</a></li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+      <li class="dropdown">
+        <span>Learn<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/get-started" class="">はじめる</a></li>
+          <li><a href="/guides" class="">ドキュメント</a></li>
+          <li><a href="/releases/" class="">リリース</a></li>
+          
+          <!-- Note that quarkus.io is hardcoded here, because the almanac is served from quarkusio/almanac, not by this site (nor by its pt, es, cn and ja sites) -->
+<li><a href="https://quarkus.io/almanac/" class="">リリース年鑑</a></li>
+          <li><a href="/userstories/" class="">ユーザーストーリー</a></li>  
+          <li><a href="/qtips" class="">"Q" TIP ビデオ</a></li>          
+          <li><a href="/books" class="">書籍</a></li>
+          <li><a href="/workshops" class="">ワークショップ</a></li>
+          </ul>
+      </li>
+      <li class="dropdown">
+        <span>Extensions<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          
+          <!-- Note that quarkus.io is hardcoded here, because it is the only url which supports extensions -->
+<li><a href="https://quarkus.io/extensions/" class="">エクステンションを探す</a></li>
+          <li><a href="/faq/#what-is-a-quarkus-extension" class="">エクステンションを使う</a></li>
+          <li><a href="/guides/writing-extensions" class="">エクステンションを作る</a></li>
+          <li><a href="https://hub.quarkiverse.io" class="">エクステンションを共有する</a></li>
+        </ul>
+      </li>
+      <li class="dropdown">
+        <span>Community<i class="fas fa-chevron-down firsti"></i></span>
+        <ul class="submenu">
+          <li><a href="/support/" class="">サポート</a></li>
+          <li><a href="/blog" class="active">ブログ</a></li>
+          <li><a href="/discussion" class="">ディスカッション</a></li>
+          <li><a href="/working-groups" class="">ワーキンググループ</a></li>
+          <li><a href="/insights" class="">ポッドキャスト</a></li>
+          <li><a href="/events" class="">イベント</a></li>
+          <li><a href="/newsletter" class="">ニュースレター</a></li>
+          <li><a href="https://github.com/orgs/quarkusio/projects/13/views/1" class="">ロードマップ</a></li>
+          <li><a href="/benefactors" class="">ベネファクター</a></li>
+          </ul>
+      </li>
+      <li>
+        <a href="https://code.quarkus.io" class="button-cta secondary
+white">コーディングを始める</a>
+      </li>
+      <li class="dropdown">
+        <span><i class="fas fa-globe langicon"></i><i class="fas
+fa-chevron-down"></i></span>
+        <ul class="submenu">
+          <li><a href="https://quarkus.io/blog/agentic-pr-reviewer/" >公式 (英語)</a></li>
+          <li><a href="https://pt.quarkus.io/blog/agentic-pr-reviewer/">PORTUGUÊS (BR)</a></li>
+          <li><a href="https://es.quarkus.io/blog/agentic-pr-reviewer/">ESPAÑOL</a></li>
+          <li><a href="https://cn.quarkus.io/blog/agentic-pr-reviewer/">简体中文</a></li>
+          <li><a href="https://ja.quarkus.io/blog/agentic-pr-reviewer/">日本語</a></li>
+          </ul>
+      </li>
+      <li>
+        <button type="button" class="modeswitcher" id='theme-toggle'><i class="fas
+fa-sun" aria-hidden="true"></i><i class="fas fa-moon"
+aria-hidden="true"></i><i class="fas fa-cog"
+aria-hidden="true"></i></button>
+      </li>
+    </ul>
+      </nav>
+    </div>
+  </div>
+</div>
+<div class="content">
+<div class="full-width-breadcrumb-bg align-self">
+    <div class="width-12-12">
+        <p class="returnlink"><a href="/blog">Blog</a> <i class="fas fa-chevron-right"></i> Debates, voting, and reflection loops: composing an agentic PR reviewer that costs less than a dollar</p>
+    </div>
+</div>
+
+<div class="post-page grid-wrapper">
+    <div class="width-8-12 width-12-12-m doc-content">
+        <div class="grid-wrapper">
+            <div class="width-12-12">
+                <div class="post-date">
+                    November 04, 2026
+                    <span class="tags"><a href="/blog/tag/ai">#ai</a><a href="/blog/tag/llm">#llm</a><a href="/blog/tag/agents">#agents</a><a href="/blog/tag/langchain4j">#langchain4j</a></span>
+                </div>
+                <h1 class="post-title">Debates, voting, and reflection loops: composing an agentic PR reviewer that costs less than a dollar</h1>
+                <div class="grid-wrapper">
+                    <div class="width-12-12 byline-wrapper">
+                        <div class="byline">
+                            
+                            <img class="headshot" src="https://www.gravatar.com/avatar/48dfeef188c592772a5a0bcbdea7b7df" alt="Mario Fusco avatar">
+                            <a href="/author/mariofusco">Mario Fusco</a>
+                        </div>
+                    </div>
+                    <div class="width-12-12">
+<div class="paragraph">
+<p>これを書いている時点で、LangChain4j プロジェクトは今年に入ってから 1,698 件のプルリクエストを受け取っています。これらすべてをレビューするのは大変な作業であり、私たちはそれを支援するエージェントシステムを求めていました。しかし、単一のパターンでは不十分です。実際の Quarkus アプリケーションにおいて、コスト予算の範囲内で、ルーティング、ディベート、投票、リフレクションのすべてを連携させる必要があります。ここでは、2,900 行のプルリクエストを 0.45 ドルでレビューするシステムをどのように構築したかを紹介します。</p>
+</div>
+<div class="paragraph">
+<p>以前の記事では、なぜ単一のエージェントパターンだけではすべてのユースケースをカバーできないのかを議論し、カスタムのオーケストレーション戦略を定義するための <a href="https://quarkus.io/blog/agentic-ai-patterns/">汎用的な <code>Planner</code> 抽象化</a> を導入しました。また、 <a href="https://quarkus.io/blog/introducing-voting-pattern/">投票パターンと動的なチャットモデル選択</a> によって、エージェントシステムがより信頼性が高く、コスト効率に優れたものになることを示しました。これらの記事はそれぞれ、意図的に小規模な例に適用された 1 つのパターンに焦点を当てていました。今回は、実際のコスト、実際の失敗、そして最後に判断を下したい人間が介在する実際のアプリケーションで、これらのパターンの多くが連携する必要がある場合に何が起こるかを見ていきたいと思います。</p>
+</div>
+<div class="paragraph">
+<p>プルリクエストが与えられると、レビュアーは、何が良い点か、何が間違っているか、何を改善できるかを記したレポートを作成し、すべての問題は diff のファイルと行に関連付けられます。また、有用性、正確性、簡潔性、セキュリティー、テストカバレッジ、保守性、API とドキュメント、PR の健全性について 0 から 10 のスコアを付け、さらに信頼度を含む全体スコアと、<code>APPROVE</code> (承認)、<code>COMMENT</code> (コメント)、<code>REQUEST_CHANGES</code> (変更要求) のいずれかの判定を下します。</p>
+</div>
+<div class="paragraph">
+<p>GitHub の読み取り専用トークンを使用して読み取りのみを行い、書き込みは一切行いません。出力は Markdown レポート、JSON 形式の同じレポート、およびエージェントの実行トレースを示す HTML です。</p>
+</div>
+<div class="paragraph">
+<p>このレビュアーは、Quarkus LangChain4j エクステンションのバージョン 1.15 (LangChain4j 1.21 ベース) で構築された Quarkus アプリケーションです。エージェントには <code>quarkus-langchain4j-agentic</code>、チャットモデルには Anthropic と OpenAI のエクステンション、意思決定モデルには <code>quarkus-langchain4j-typesafe</code> (<a href="https://typesafe.ai">TypeSafe</a> は Jev 意思決定モデルの背後にある企業です)、そして GitHub の読み取りには <code>quarkus-github-api</code> を使用しています。</p>
+</div>
+<div class="paragraph">
+<p>エージェントは、宣言型エージェント API で記述されたプレーンな Java インターフェースです。エクステンションはビルド時にこれらを検出し、どのように接続されているかを検証し、それぞれを CDI Bean として登録します。このレビュアーは、コマンドラインとローカルの Web インターフェースの両方から使用できます。その仕組みを見てみましょう。</p>
+</div>
+<div class="sect1">
+<h2 id="_a_deterministic_backbone_with_model_judgment_inside"><a class="anchor" href="#_a_deterministic_backbone_with_model_judgment_inside"></a>モデルの判断を組み込んだ、決定論的なバックボーン</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>エージェントシステムを設計する際、すべてをスーパーバイザーに任せ、次に何をすべきかを LLM に決定させたくなるものです。しかし、レビュアーにとってこれは賢明な選択ではありません。すべてのレビューで同じデータを取得し、重要なチェックを実行し、同じ構造のレポートを作成することを望んでおり、これらすべてをテストできるようにしたいからです。このため、レビュアーのルートはプレーンなシーケンス(順序)であり、モデルの判断は実際に必要とされる各ステップの内部で行われます。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">public interface PrReviewSystem extends MonitoredAgent {
+
+    @SequenceAgent(name = "prReviewSystem",
+            description = "Reviews a GitHub pull request and produces a scored report",
+            outputKey = Keys.FINAL_REPORT,
+            subAgents = {
+                PrFetcher.class,
+                DiffPreprocessor.class,
+                DiffTextProjection.class,
+                PrOverviewProjection.class,
+                DiffChunksProjection.class,
+                PrTriage.class,
+                RoutingInputs.class,
+                ContextGate.class,
+                ClarificationGate.class,
+                ReviewBundleBuilder.class,
+                UsefulnessAssessor.class,
+                ReviewPanel.class,
+                CoverageFloor.class,
+                DiffChunkDeclaration.class,
+                LargeDiffGate.class,
+                FindingsConsolidator.class,
+                ReviewRevisionLoop.class,
+                FinalizerGate.class,
+                ReportExporter.class
+            })
+    ReviewReport review(String prUrl, ReviewMode mode, ReviewOptions options);
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>このインターフェースの背後に実装する必要があるものはありません。Quarkus LangChain4j はビルド時にこれを検出し、エージェントが読み取るすべてのパラメーターが別のエージェントの出力キーかルートの入力であることを確認し、システム全体を CDI Bean として登録します。これにより、レビューの実行はインジェクションするだけで済みます。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">@ApplicationScoped
+public class ReviewService {
+
+    @Inject
+    PrReviewSystem system;
+
+    // ...
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>どのアージェントも生成しないキーにちなんで名付けられたパラメーターがある場合、レビューの失敗ではなく、ビルド時に <code>No agent provides an output key named '&#8230;&#8203;'</code> というメッセージとともにビルドが失敗します。</p>
+</div>
+<div class="paragraph">
+<p>これらのサブエージェントの多くは、LLM をまったく使用しません。プルリクエストの取得、diff のパースと分類、所見の検証、レポートのレンダリングは、プレーンなコードで行うのが適しています。宣言型 API では、これは単に <code>@Agent</code> アノテーションが付いた static メソッドです。例えば、この非 AI エージェントは、すべてのレビュアーが読み取るプルリクエストの説明をレンダリングします。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">public class ReviewBundleBuilder {
+
+    @Agent(name = "reviewBundleBuilder", description = "Renders the pull request bundle shared by all reviewers",
+            outputKey = Keys.REVIEW_BUNDLE)
+    public static String build(String prOverview, PrSummary prSummary, String codeContext,
+                               String reviewerGuidance, String diffText) {
+        return "## Overview\n" + prOverview
+                + "\n## Triage\n" + prSummary
+                // ... the code context, the guidance of the human reviewer and the diff
+                + "&lt;diff&gt;\n" + diffText + "\n&lt;/diff&gt;\n";
+    }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_two_ways_to_read_github_structured_fetch_vs_tool_calling_agents"><a class="anchor" href="#_two_ways_to_read_github_structured_fetch_vs_tool_calling_agents"></a>GitHub を読み取る 2 つの方法: 構造化された取得 vs ツール呼び出しエージェント</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>このレビュアーは、 <a href="https://github.com/quarkiverse/quarkus-github-api"><code>quarkus-github-api</code></a> エクステンションが提供する <a href="https://github.com/hub4j/github-api">hub4j</a> クライアントを通じて、読み取り専用トークンを使用し、2 つの異なる方法で GitHub を読み取ります。シーケンスの最初のエージェントは、小さな <code>GitHubReads</code> インターフェースを通じて、diff、コミット、CI チェック、以前のレビュー、およびリンクされた Issue とともにプルリクエストを読み取ります。答えが常に同じである場合に、何をフェッチすべきかを LLM に尋ねる意味はないからです。</p>
+</div>
+<div class="paragraph">
+<p>逆に、変更箇所の周辺コードを収集するコンテキスト収集エージェントのように、リポジトリーを探索する必要があるエージェントには、5 つの読み取り専用ツールが提供されます。これらは、ファイルの読み取り、コードの検索、コミットや Issue の読み取りを行う CDI Bean の <code>@Tool</code> メソッドであり、エージェントは <code>@ToolBox</code> でこれらを宣言します。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">public interface ContextGatherer {
+
+    @SystemMessage(fromResource = "/prompts/analyst-system.md")
+    @UserMessage(fromResource = "/prompts/context-gatherer-user.md")
+    @ToolBox(GitHubTools.class)
+    @Agent(name = "contextGatherer",
+            description = "Reads the repository to collect the code around the change: callers, interfaces, existing tests",
+            outputKey = Keys.CODE_CONTEXT)
+    String gather(String prOverview, PrSummary prSummary, String diffText);
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Quarkus LangChain4j は、ビルド時にこれらのツールのエグゼキューターを生成し、ラッパー Bean がエージェント呼び出しの呼び出しコンテキストと共にすべてのツール呼び出しを確認できるようにします。レビュアーは、これを利用して 1 回の呼び出しあたりのツール呼び出し回数に制限(予算)を設けています。これにより、好奇心旺盛なエージェントがリポジトリーの閲覧にレビュー予算を使い果たすことを防ぎます。読み取り専用アクセスは構成の問題です。インターフェースには書き込みメソッドがなく、Bean はこれら 5 つの読み取りツールのみを公開しています。</p>
+</div>
+<div class="paragraph">
+<p>さらに、このエージェントは、トリアージエージェントが diff だけでは変更を理解するのに不十分であると判断した場合にのみ実行されます。これは、トリアージによって生成された <code>PrSummary</code> を読み取るアクティブ化条件を持つ <code>@ConditionalAgent</code> のサブエージェントです。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_choosing_the_reviewers_with_a_decision_model"><a class="anchor" href="#_choosing_the_reviewers_with_a_decision_model"></a>意思決定モデルによるレビュアーの選択</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>レビューの中心となるのは、正確性、セキュリティー、デザイン、テスト、ドキュメントと API の 5 つの専門レビュアーからなるパネルです。すべてのプルリクエストに対してこれらすべてを実行するのは無駄です。README の修正にはセキュリティーレビューは不要ですし、依存関係の更新にはデザインレビューは不要です。どのレビュアーを実行するかを LLM に尋ねることもできますが、ルーティングの決定のたびにテキストの回答をパースする必要がある完全な LLM 呼び出しのコストがかかり、また、LLM がその選択にどの程度自信を持っているかについては何も分かりません。</p>
+</div>
+<div class="paragraph">
+<p>これは <a href="https://docs.langchain4j.dev/tutorials/decision-models">意思決定モデル</a> の役割です。これはテキストを生成するのではなく、入力に関する型指定された質問に答え、考えられる各回答の確率を返すモデルです。 <a href="https://docs.langchain4j.dev/tutorials/agents/#decision-router-agentic-pattern">意思決定ルーターパターン</a> は、サブエージェントを選択するためにこれを使用します。有効化のしきい値が与えられると、1 回の呼び出しで各サブエージェントがリクエストを処理すべきかどうかを問い、"はい" の確率がしきい値に達したすべてのサブエージェントを並列に実行します。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">public interface ReviewPanel {
+
+    @PlannerAgent(name = "reviewPanel", description = "Selects the relevant reviewers and runs them in parallel",
+            outputKey = Keys.PANEL_OUTPUTS,
+            subAgents = {CorrectnessReviewer.class, SecurityReviewer.class, DesignReviewer.class, TestReviewer.class,
+                    DocsApiReviewer.class})
+    Map&lt;String, Object&gt; review(Map&lt;String, Object&gt; routingInput);
+
+    @PlannerSupplier
+    static Planner planner() {
+        ReviewOptions options = ActiveReview.get().current()
+                .map(run -&gt; run.request().options())
+                .orElseGet(() -&gt; ReviewDefaults.get().options());
+        return new DecisionRouterPlanner(DecisionModels.get().model(options.decisionModel()),
+                options.routerThreshold());
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>意思決定モデルは、ルーターエージェントの引数とそのサブエージェントの説明を読み取ります。ここでの引数は、非 AI エージェントによって計算された、変更がプロダクションコード、テスト、セキュリティーに関連するコード、パブリック API、またはビルドファイルに触れているか、あるいはドキュメントのみであるかを示すいくつかのフラグで構成されるコンパクトなルーティング入力です。このため、各レビュアーの説明には、必要とするフラグが明記されています。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">@Agent(name = "correctnessReviewer",
+        description = "Finds functional bugs in Java production code. Handles the request only if productionCodeChanged is true.",
+        outputKey = Keys.CORRECTNESS_FINDINGS)
+List&lt;RawFinding&gt; review(String reviewBundle);</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>これは大きな違いをもたらしました。5 つの合成的な変更に対して 25 のルーティング決定を測定しました。トピック形式の説明では、ローカルで実行される 8 億パラメーターの小さな意思決定モデルは 13 件正解しました。フラグを使用すると、最適なしきい値で 22 件正解し、ホスト型の意思決定モデルでは 25 件すべて正解しました。</p>
+</div>
+<div class="paragraph">
+<p>意思決定モデルは、他のモデルと同様に <code>application.properties</code> で設定されます。ここでは、ローカルで提供される小さなモデルとホスト型のモデルの両方に対して <code>quarkus-langchain4j-typesafe</code> エクステンションが使用されています。チャットモデルと同様に、これらは名前によって修飾された Bean になります。上記のプランナーサプライヤーは、各レビュー時にローカルまたはホスト型のいずれかを選択します。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">quarkus.langchain4j.local.decision-model.provider=typesafe
+quarkus.langchain4j.typesafe.local.base-url=${SYSTEM_ONE_BASE_URL:http://localhost:11434}
+quarkus.langchain4j.typesafe.local.decision-model.model-name=${SYSTEM_ONE_MODEL_NAME:tev1:0.8b}
+
+quarkus.langchain4j.hosted.decision-model.provider=typesafe
+quarkus.langchain4j.typesafe.hosted.api-key=${TYPESAFE_API_KEY:missing}
+quarkus.langchain4j.typesafe.hosted.decision-model.model-name=${TYPESAFE_MODEL_NAME:jev-latest}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>小規模なローカルモデルは無料で高速ですが、間違う可能性があり、スキップするには重要すぎるレビューもあります。このため、決定論的なセーフティネットがルーターの後に続きます。 <code>@ConditionalAgent</code> は、ルーターがそれらをスキップした場合には、プロダクションコードに対するフォールバックの正確性レビュー、セキュリティーに敏感なコードに対するセキュリティーレビュー、およびドキュメントのみの変更に対するドキュメントレビューを常に実行します。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">public interface CoverageFloor {
+
+    @ConditionalAgent(name = "coverageFloor", description = "Runs the essential reviewers the router did not select",
+            subAgents = {CorrectnessReviewerFallback.class, SecurityReviewerFallback.class, DocsApiReviewerFallback.class})
+    void ensureCoverage(DiffStats diffStats);
+
+    @ActivationCondition(value = CorrectnessReviewerFallback.class, description = "production code without correctness review")
+    static boolean correctness(Map&lt;String, Object&gt; panelOutputs, DiffStats diffStats) {
+        return ReviewerCoverage.correctnessMissing(panelOutputs, diffStats);
+    }
+
+    // ... the same for the security and the documentation reviews
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>最後に、非常に大規模なプルリクエストはレビュアーのトークン予算に収まりません。メインの diff から外れたファイルはチャンクに分割され、 <code>@ParallelMapperAgent</code> がそれらすべてを並列にレビューし、チャンクごとに 1 つのチャンクレビュアーを割り当てます。</p>
+</div>
+<div class="imageblock text-center text-center">
+<div class="content">
+<img src="pr-reviewer-routing.webp" alt="The reviewer panel: the decision router, the coverage floor and the chunked review of very large pull requests" width="80%">
+</div>
+<div class="title">Figure 1. レビュアーパネル: 意思決定ルーター、カバレッジの下限、および非常に大規模なプルリクエストのチャンクレビュー</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_putting_findings_on_trial_the_debate_pattern"><a class="anchor" href="#_putting_findings_on_trial_the_debate_pattern"></a>所見を審判にかける: ディベートパターン</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>レビュアーは生の所見を返します。各所見には、カテゴリー、重大度、信頼度、ファイル、および行が含まれます。LLM は存在しない問題を見つけることがあるため、レポートに到達する前に、所見は非 AI エージェントによって検証されます。所見は diff のファイルを指し、変更されたハンクの近くの行を指していなければならず、そうでなければ破棄されます。これにより、捏造された場所や、プルリクエストのテキストを通じてプロンプトに紛れ込んだ不純物が取り除かれます。その後、異なるレビュアーから報告された重複がマージされ、各所見には F1 から Fn までの ID が割り振られます。</p>
+</div>
+<div class="paragraph">
+<p>所見の中には、受理する前にもう一度確認すべきものがあります。低い信頼度で報告された重大度の高い所見や、同じ箇所を軽微と評価した別のレビュアーと矛盾する所見は、信頼するにも無視するにも重要すぎます。これらの所見は <a href="https://docs.langchain4j.dev/tutorials/agents/#debate-agentic-pattern">ディベートパターン</a> で審判にかけられます。検察官は問題が本物であると主張し、弁護人はそうではないと主張し、両者は読み取り専用ツールで当該ファイルの変更箇所を読み取り、裁判官が決定を下します。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">public interface FindingDebate {
+
+    int MAX_ROUNDS = 2;
+
+    @PlannerAgent(name = "findingDebate", description = "Settles a contested finding through a debate",
+            outputKey = Keys.DEBATE_VERDICT,
+            subAgents = {FindingProsecutor.class, FindingDefender.class, DebateJudge.class})
+    DebateVerdict debate(Finding contestedFinding);
+
+    @PlannerSupplier
+    static Planner planner() {
+        return new DebatePlanner(MAX_ROUNDS, ConvergenceStrategy.unanimousLastWord());
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>検察官と弁護人は、最大 2 ラウンドまで並列に議論し、それぞれがディベートのトランスクリプトで相手の主張を読みます。両者が同じ言葉で終わった場合、ディベートは早期に終了します。その後、常に最後に裁判官が所見を承認、拒否、または重大度を下げます。ディベートで解決できなかった所見はレポートに残りますが、最終的な判定には影響しなくなります。</p>
+</div>
+<div class="paragraph">
+<p>異議のある所見は、 <code>@LoopAgent</code> 内で 1 つずつディベートにかけられ、各イテレーションで次の所見が取り出されます。異議のある所見がなくなるか、コスト上限に達すると停止します。</p>
+</div>
+<div class="imageblock text-center text-center">
+<div class="content">
+<img src="pr-reviewer-debates.webp" alt="Findings: the validation of the findings and the debates of the contested ones" width="80%">
+</div>
+<div class="title">Figure 2. 所見: 所見の検証と、異議のある所見のディベート</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_scoring_voting_only_when_it_matters"><a class="anchor" href="#_scoring_voting_only_when_it_matters"></a>スコアリング: 重要な場合のみ投票する</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>スコアラーエージェントは、残った所見を読み取り、各メトリクスのスコアと根拠、判定とその理由を含むスコアカードを提案します。</p>
+</div>
+<div class="paragraph">
+<p>通常は 1 人のスコアラーで十分ですが、そのカードが境界線上にある場合は、より多くの意見が欲しいところです。これはまさに、 <a href="https://quarkus.io/blog/introducing-voting-pattern/">前回の記事</a> で議論した投票パターンのユースケースです。ここでは、中立的、懐疑的、寛容という異なる視点を持つ 3 人のスコアラーが並列に投票し、それらのスコアカードがスコアの平均化と多数決による判定によって集約されます。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">public interface ScoreVoting {
+
+    @PlannerAgent(name = "scoreVoting", description = "Aggregates independent score cards for a borderline review",
+            outputKey = Keys.SCORE_CARD,
+            subAgents = {NeutralScorer.class, SkepticalScorer.class, LenientScorer.class})
+    ScoreCard vote(List&lt;Finding&gt; activeFindings);
+
+    @PlannerSupplier
+    static Planner planner() {
+        return new VotingPlanner(ScoreCardVotingStrategy.averageAndMajority());
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>しかし、すべてのレビューで投票を行うと、最初のカードが明確な場合にメリットなしにスコアリングのコストが倍増してしまいます。このため、ドラフトが境界線上にある場合にのみ投票が実行されます。承認のしきい値から 0.5 ポイント以内の全体スコア、中程度の信頼度の所見に基づいて判定が 1 段階厳しくなる場合、または重大度の高い所見がないのに変更要求が出された場合などです。 <code>@ConditionalAgent</code> がこの決定を行い、これまでのレビューにどの程度のコストがかかっているかもチェックします。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">public interface VotingGate {
+
+    @ConditionalAgent(name = "votingGate", description = "Votes on borderline score cards",
+            outputKey = Keys.SCORE_CARD, subAgents = ScoreVoting.class)
+    ScoreCard vote(ScoreCard scoreCard);
+
+    @ActivationCondition(value = ScoreVoting.class, description = "borderline score card within the cost cap")
+    static boolean borderline(ScoreCard scoreCard, List&lt;Finding&gt; activeFindings, DiffStats diffStats,
+                              PrSummary prSummary, ReviewOptions options) {
+        return VotingTrigger.isBorderline(scoreCard, activeFindings, diffStats, prSummary)
+                &amp;&amp; !ActiveReview.get().ledger().exceeded(options.maxCostUsd());
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>モデルは提案を行いますが、非 AI のキャリブレーターが最終的な決定権を持ち、結果を厳しくすることしかできません。所見が矛盾するスコアには上限を設けます。例えば、信頼できる重大なセキュリティーの所見がある場合、セキュリティーのスコアを最大 2.0 に制限します。また、所見が必要とする最低限の判定まで引き上げるため、中程度の正確性の所見があれば、少なくとも <code>COMMENT</code> になります。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_writing_the_report_a_reflection_loop"><a class="anchor" href="#_writing_the_report_a_reflection_loop"></a>レポートの作成: リフレクションループ</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>レポートライターは散文の部分（要約、良い点、改善点）のみを生成します。所見、スコア、判定は、非 AI のアセンブラーによってデータからレンダリングされます。これにより、ライターが所見を捏造したり、紛失したりすることはありません。</p>
+</div>
+<div class="paragraph">
+<p>次に、クリティック(批判者)がレンダリングされたレポートを評価し、ライターはクリティックが満足するまで書き直します。これは典型的なリフレクションループです。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">public interface ReportQualityLoop {
+
+    double FIRST_ROUND_THRESHOLD = 0.85;
+    double LATER_ROUNDS_THRESHOLD = 0.7;
+
+    @LoopAgent(name = "reportQualityLoop", description = "Writes the report and refines it until the critic passes",
+            outputKey = Keys.REVIEW_REPORT, maxIterations = 3,
+            subAgents = {ReportWriter.class, ReportAssembler.class, ReportCritic.class})
+    ReviewReport write(Scores scores);
+
+    @ExitCondition(testExitAtLoopEnd = true, description = "the critic is satisfied, or the cost cap is reached")
+    static boolean exit(AgenticScope scope, Critique reportCritique, ReviewOptions options) {
+        int round = ScopeState.read(scope, Keys.REPORT_ROUND);
+        double threshold = round &lt;= 1 ? FIRST_ROUND_THRESHOLD : LATER_ROUNDS_THRESHOLD;
+        return reportCritique.score() &gt;= threshold || ActiveReview.get().ledger().exceeded(options.maxCostUsd());
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>ループを収束させるために 1 ラウンド後に基準が下げられます。また、後ほど説明するように、批判されたレポートはより有能なモデルによって書き直されます。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_keeping_the_human_in_the_loop"><a class="anchor" href="#_keeping_the_human_in_the_loop"></a>人間をループの中に保つ</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>デフォルトではレビューは無人(自動)で実行されますが、インタラクティブモードでは人間のレビュアーが 2 つのポイントで参加します。レビューの前に、プルリクエストから生成された最大 3 つの確認の質問と、重点的に見るべき領域についての自由形式の質問に答えることができ、それらの回答はすべてのレビュアーに共有されます。レポートが作成された後は、それを承認、メモを添えて編集、拒否、一部の所見の削除、または異議申し立てを行うことができます。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">public interface HumanApproval {
+
+    @HumanInTheLoop(name = "humanApproval",
+            description = "Shows the report to the human reviewer and asks to approve, edit, contest or drop findings, or reject",
+            outputKey = Keys.APPROVAL)
+    static ApprovalDecision ask(ReviewReport reviewReport, List&lt;Finding&gt; findings, ReviewOptions options) {
+        ActiveReview active = ActiveReview.get();
+        CostLedger ledger = active.ledger();
+        return active.console().askApproval(reviewReport, findings.stream().filter(Finding::active).toList(),
+                ledger.total(), options.maxCostUsd(), !ledger.exceeded(options.maxCostUsd()));
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>所見に異議を申し立てると、人間のメモと共にディベートに送られ、その後、スコアリングとレポート作成が再度実行されます。これらすべてのステップは <code>@LoopAgent</code> に属しており、その終了条件は人間の決定をチェックするだけで、最大 2 回の異議申し立てラウンドが可能です。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">@ExitCondition(testExitAtLoopEnd = true, description = "the reviewer did not contest the report")
+static boolean exit(ApprovalDecision approval) {
+    return approval.decision() != ApprovalDecision.Decision.CONTEST;
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>ヒューマン・イン・ザ・ループのエージェントは、人間がターミナルの前にいるのかブラウザの前にいるのかを知りません。 <code>ReviewerConsole</code> と通信し、一方の実装は標準入力から回答を読み取り、もう一方は Web インターフェース用です。後者はレビューのページに質問を公開し、ブラウザが回答をポストするまでレビューをブロックします。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">@Override
+public ApprovalDecision askApproval(ReviewReport report, List&lt;Finding&gt; findings, double spentUsd, double capUsd,
+                                    boolean debatesAffordable) {
+    CompletableFuture&lt;ApprovalDecision&gt; answer = new CompletableFuture&lt;&gt;();
+    run.waitFor(new Interaction.Approval(report, List.copyOf(findings), spentUsd, capUsd, debatesAffordable, answer));
+    return await(answer);
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_the_right_model_for_each_agent_within_a_budget"><a class="anchor" href="#_the_right_model_for_each_agent_within_a_budget"></a>予算の範囲内で、各エージェントに適したモデルを</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>すべてのエージェントが最も有能なモデルを必要とするわけではありません。このレビュアーは 3 つのティア(階層)を使用します。トリアージ、チェックリスト、クリティックには小規模モデル、コードの判定、スコアリング、ライティングには中規模モデルを使用し、大規模モデルは、それが必要であるという証拠がある場合にのみ使用します。例えば、高リスクまたは大規模な変更、セキュリティーに敏感なコード、異議を唱えられた重大な所見、クリティックが気に入らなかったレポート、あるいは詳細なレビューの明示的な要求がある場合です。</p>
+</div>
+<div class="paragraph">
+<p>ティアは名前付きモデルとして定義されています。これは Quarkus LangChain4j の機能です。 <code>application.properties</code> 内の各 <code>quarkus.langchain4j.&lt;name&gt;</code> ブロックは、 <code>@ModelName</code> で修飾された <code>ChatModel</code> Bean になります。ここではプロバイダーとティアごとに 1 つずつ、Anthropic と OpenAI が設定されています。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">quarkus.langchain4j.openai-standard.chat-model.provider=openai
+quarkus.langchain4j.openai.openai-standard.api-key=${OPENAI_API_KEY:missing}
+quarkus.langchain4j.openai.openai-standard.chat-model.model-name=gpt-5.6-luna
+quarkus.langchain4j.openai.openai-standard.chat-model.reasoning-effort=medium
+
+quarkus.langchain4j.openai-premium.chat-model.provider=openai
+quarkus.langchain4j.openai.openai-premium.api-key=${OPENAI_API_KEY:missing}
+quarkus.langchain4j.openai.openai-premium.chat-model.model-name=gpt-5.1
+quarkus.langchain4j.openai.openai-premium.chat-model.reasoning-effort=high</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>各エージェントは、前回の記事でも議論された <a href="https://docs.langchain4j.dev/tutorials/agents/#dynamic-chat-model-selection">動的なチャットモデル選択</a> を通じて、呼び出しのたびにモデルを選択します。 <code>@ChatModelSupplier</code> メソッドは、 <code>@CdiBean</code> とマークされた CDI Bean（モデル Bean を名前で選択する単なる <code>Instance&lt;ChatModel&gt;</code> であるカタログ）と、エスカレーションの根拠があるかどうかを知らせる <code>AgenticScope</code> の両方を受け取ります。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">public interface CorrectnessReviewer {
+
+    @SystemMessage(fromResource = "/prompts/reviewer-system.md")
+    @UserMessage(fromResource = "/prompts/correctness-user.md")
+    @Agent(name = "correctnessReviewer",
+            description = "Finds functional bugs in Java production code. Handles the request only if productionCodeChanged is true.",
+            outputKey = Keys.CORRECTNESS_FINDINGS)
+    List&lt;RawFinding&gt; review(String reviewBundle);
+
+    @ChatModelSupplier
+    static ChatModel model(@CdiBean ModelCatalog catalog, AgenticScope scope) {
+        return ModelSelection.select(catalog, scope, "correctnessReviewer",
+                ModelTier.STANDARD, ModelTier.PREMIUM, Escalation::highRiskLargeOrDeep);
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>エクステンションが設定済みのすべてのモデルに付与する <code>ChatModelListener</code> Bean は、ツールを使用するエージェントの各ラウンドトリップを含め、すべての呼び出しをリアルタイムで価格計算します。デフォルトで 2 ドルのソフトなコスト上限がすべてのオプション作業を制御します。上限に達すると、投票、ディベート、エスカレーションはスキップされます。レビューは常に完了し、レポートにはスキップされた内容が記載されます。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_why_transient_failures_dont_kill_the_review"><a class="anchor" href="#_why_transient_failures_dont_kill_the_review"></a>一時的な失敗がレビューを中断させない理由</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>レート制限、タイムアウト、不正な形式の回答、アカウントの残高不足など、モデルの呼び出しは失敗することがあります。 <code>AgenticScope</code> はエージェントのツリー全体で共有されているため、ルートにある単一の <code>@ErrorHandler</code> (エクステンションがビルド時にシグネチャーをチェックする static メソッド) が、それらすべての失敗を確認します。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">@ErrorHandler
+static ErrorRecoveryResult onError(ErrorContext context) {
+    return RootErrorHandler.recover(context);
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>一時的な失敗については、一度だけリトライします。レビュアー、投票者、ディベーター、またはルーターが失敗し続ける場合は、その出力を、所見なしのレビュアーのような中立的なフォールバックに置き換え、レポートでは制限事項としてそれを開示します。</p>
+</div>
+<div class="paragraph">
+<p>一方で、無効なキーやクレジット不足などのアカウントの問題では、エージェントを次々とダウングレードさせても意味がないため、直ちに実行を停止します。また、フェッチャーやスコアラーのように、それなしではレビューが成立しないエージェントが失敗した場合も同様です。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_two_front_ends_on_the_same_core"><a class="anchor" href="#_two_front_ends_on_the_same_core"></a>同じコア上にある 2 つのフロントエンド</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>コマンドラインと Web インターフェースは、上記のように Quarkus がエージェントシステムをインジェクトするのと同じ <code>ReviewService</code> Bean を通じてレビューを実行します。picocli コマンドと REST リソースも同様に CDI Bean であるため、各フロントエンドはサービスをインジェクトする薄いレイヤーにすぎません。</p>
+</div>
+<div class="paragraph">
+<p>コマンドラインは <code>quarkus-picocli</code> エクステンションで構築されており、プルリクエストをレビューする、Web インターフェースを起動する、および過去の結果からラベル付けされた一連のプルリクエストに対してレビュアーを評価するサブコマンドを持っています。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-shell hljs" data-lang="shell">pr-reviewer review https://github.com/owner/repo/pull/123
+pr-reviewer review owner/repo#123 --mode interactive --provider openai
+pr-reviewer serve</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>アプリケーションは uber-jar としてパッケージ化され、JBang エイリアスとしてインストールされるため、 <code>pr-reviewer</code> は <code>PATH</code> 上の単なるコマンドの一つとして利用できます。</p>
+</div>
+<div class="paragraph">
+<p><code>serve</code> サブコマンドは、Qute テンプレートと htmx で構築されたローカルの Web インターフェースを起動します。JavaScript のビルドは一切ありません。コマンドラインと同じオプションを持つフォーム、過去のレポート、そして各レビューをライブで追跡するページが表示されます。</p>
+</div>
+<div class="paragraph">
+<p>エクステンションがすべてのエージェントに付与する <code>AgentListener</code> Bean は、各エージェントの開始と終了を、そのモデル、所要時間、およびレビューの実行コストと共に公開し、ページはそれらを Server-Sent Events として受け取ります。インタラクティブモードでは、同じページにまず確認の質問が表示され、次にレポートが表示されます。レポートには、各所見に異議を唱えるためのチェックボックスと、破棄するためのチェックボックスがあります。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_what_happens_when_you_review_a_2900_line_pr_for_0_45"><a class="anchor" href="#_what_happens_when_you_review_a_2900_line_pr_for_0_45"></a>2,900 行の PR を 0.45 ドルでレビューすると何が起こるか</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>実際のプルリクエスト、 <a href="https://github.com/langchain4j/langchain4j/pull/6731">langchain4j#6731</a> でレビュアーを試してみましょう。これは、任意のエージェントやエージェントパターンが独自のアクティブ化条件を宣言できるようにする私たちの PR であり、上記のとおりコンテキスト収集エージェントを <code>@ConditionalAgent</code> でラップする必要がなくなりました。このプルリクエストに対してレビュアーが作成したレポートの抜粋を以下に示します。</p>
+</div>
+<div class="imageblock text-center text-center">
+<div class="content">
+<img src="pr-reviewer-web-report.png" alt="A review rendered by the web interface" width="80%">
+</div>
+<div class="title">Figure 3. Web インターフェースによってレンダリングされたレビュー</div>
+</div>
+<div class="paragraph">
+<p>同じレポートは、各メトリクスに対して 0 から 10 のスコア、信頼度を含む全体スコア、および <code>APPROVE</code>、<code>COMMENT</code>、または <code>REQUEST_CHANGES</code> の判定でプルリクエストを採点します。スコアはスコアラーによって生成され、判定はキャリブレーターの結果です。</p>
+</div>
+<div class="imageblock text-center text-center">
+<div class="content">
+<img src="pr-reviewer-scores.png" alt="The scores produced by the reviewers" width="80%">
+</div>
+<div class="title">Figure 4. レビュアーによって生成されたスコア</div>
+</div>
+<div class="paragraph">
+<p>これは大規模な変更であり、56 ファイルにわたって約 2,900 行の追加と 300 行の削除が行われました。OpenAI モデルとルーティング用の小さなローカル意思決定モデルを使用してレビューしました。</p>
+</div>
+<div class="paragraph">
+<p><code>PrReviewSystem</code> に <code>MonitoredAgent</code> を継承させることで、すべてのレビューのトレースを HTML ページに保存できるようになります。このページには、システムのトポロジーと実行履歴が表示されます。</p>
+</div>
+<div class="imageblock text-center text-center">
+<div class="content">
+<img src="pr-reviewer-execution.webp" alt="The execution of the review of langchain4j#6731" width="80%">
+</div>
+<div class="title">Figure 5. langchain4j#6731 のレビューの実行</div>
+</div>
+<div class="sect2">
+<h3 id="_the_review_routing_findings_and_a_debate"><a class="anchor" href="#_the_review_routing_findings_and_a_debate"></a>レビュー: ルーティング、所見、およびディベート</h3>
+<div class="paragraph">
+<p>この実行では、これまで議論してきたほぼすべてのパターンが動作していることがわかります。トリアージは、この変更を diff だけで理解可能な大規模で高リスクな機能と分類したため、コンテキスト収集エージェントはスキップされました。</p>
+</div>
+<div class="paragraph">
+<p>意思決定ルーターは 5 つのレビュアーすべてを選択して並列に実行し、カバレッジの下限が追加すべきものは何も残りませんでした。変更のリスクとサイズにより大規模モデルにエスカレーションされた正確性レビュアーは、レビュー全体の 3 分の 2 にあたる 3 分 48 秒を要しましたが、所見は一つも報告されませんでした。</p>
+</div>
+<div class="paragraph">
+<p>7 つのファイル（5 つのテストクラス、ドキュメント、および Revapi 設定）がレビュアーのトークン予算に収まらなかったため、大規模 diff ゲートはそれらを単一のチャンクとしてチャンクレビュアーに渡しました。</p>
+</div>
+<div class="paragraph">
+<p>レビュアーは 7 つの所見を返し、それらはすべて diff の有効な場所を指していました。そのうちの 1 つに異議が唱えられました。小規模モデルで動作していたドキュメントと API レビュアーが、 <code>AgentInvocation</code> レコードに <code>skipped</code> コンポーネントを追加するとバイナリー互換性が壊れると、信頼度 0.65 の重大な問題として報告しました。検察官と弁護人は 2 ラウンドフルに議論しました。弁護人はレコードを読み取り、リポジトリー内の使用箇所を検索し、裁判官は所見を却下しました。5 引数のコンストラクターが明示的なオーバーロードとして保持されており、以前の標準コンストラクターと同じ JVM ディスクリプターを持つため、既存のコンパイル済みコーラーは依然としてリンク可能であるためです。</p>
+</div>
+<div class="paragraph">
+<p>一方で、中程度の重大度の所見の中に本物の互換性の問題が残っていました。これはチャンクレビュアーによるものでした。Revapi の設定が、パブリックな <code>AgenticService</code> および <code>SupervisorAgentService</code> インターフェースに追加された抽象メソッド <code>activationCondition</code> に関する警告を抑制しています。これは、それらを実装しているすべての人のソース互換性を壊しますが、プルリクエストの説明では破壊的変更はないと主張されていました。</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_scoring_and_reporting_voting_reflection_and_the_cost"><a class="anchor" href="#_scoring_and_reporting_voting_reflection_and_the_cost"></a>スコアリングとレポート作成: 投票、リフレクション、およびコスト</h3>
+<div class="paragraph">
+<p>最初のスコアカードは、2 つの点で境界線上でした。全体スコアが 6.8 で承認のしきい値から 0.5 ポイント以内であったことと、裏付けとなる重大な所見が残っていないのに変更要求が出されたことです。そのため、3 人のスコアラーが並列に投票し、3 人とも <code>REQUEST_CHANGES</code> を選択しました。カードの平均は再び 6.8、信頼度は 0.5 でした。キャリブレーターが修正すべき点はありませんでした。</p>
+</div>
+<div class="paragraph">
+<p>最後に、レポートはリフレクションループの 3 ラウンドすべてを経過しました。クリティックは最初のドラフトを 0.68 と評価したため、大規模モデルにエスカレーションされたライターが 2 回書き直しましたが、クリティックは 2 回目のドラフトも 0.68、3 回目は 0.28 と評価し、ループは最後のイテレーションで停止しました。</p>
+</div>
+<div class="paragraph">
+<p>ここでは、小規模モデルで動作していたクリティックがレビューの弱点となっていました。クリティックは、レポート自体に対するレビューではなく、プルリクエストをレビューするように求められたかのように、修正すべき問題として所見そのものを挙げていました。</p>
+</div>
+<div class="paragraph">
+<p>レビュー全体の所要時間は 5 分 49 秒、コストは 0.45 ドルでした。</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_conclusion"><a class="anchor" href="#_conclusion"></a>まとめ</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>実際のアプリケーションには複数のエージェントパターンが必要であり、このレビュアーは LangChain4j が提供する多くのパターンを使用しています。バックボーンとしてのシーケンス、ゲートとしての条件付きエージェント、レビュアーを選択する意思決定ルーター、非常に大規模なプルリクエストのためのパラレルマッパー、疑わしい所見のためのディベート、境界線上のスコアのための投票、レポートのためのリフレクションループ、そして最終決定のためのヒューマン・イン・ザ・ループです。</p>
+</div>
+<div class="paragraph">
+<p>それらを連携させた鍵は、すべての場所ですべてを使うのではなく、効果がある場所にのみそれぞれを適用したことです。一方で、取得、検証、キャリブレーション、レンダリングなど、判断を必要としないことはすべてプレーンなコードが行います。同じ原則がモデルの選択にも当てはまり、デフォルトでは小規模なものを、証拠がある場合にのみ大規模なものを使用し、ルーティングには LLM の代わりに意思決定モデルを使用しています。</p>
+</div>
+<div class="paragraph">
+<p>Quarkus LangChain4j は、これらのパターンをアプリケーションに変えるものです。エージェントインターフェースはビルド時に検出および検証され、Bean になるため、システム全体が他のサービスと同様にインジェクトされます。チャットモデルと意思決定モデルは名前付きの設定であり、実行時にエージェントが選択するのはエクステンションがそれらから構築した Bean のセットです。エージェントのツールは Bean のメソッドであり、そのエグゼキューターはビルド時に生成されます。すべての呼び出しに価格を付けるリスナーや Web ページにデータを提供するリスナーも、エクステンションがすべてのモデルとエージェントに付加する Bean です。そして、同じコアがコマンドラインと Web インターフェースの両方にサービスを提供します。</p>
+</div>
+<div class="paragraph">
+<p>近い将来、LangChain4j とその Quarkus エクステンションにおいて、標準で利用可能なエージェントパターンのセットを増やし続ける予定です。このような実際のアプリケーションを使用して、何がまだ不足しているかを見極めていきます。このレビュアーはオープンソースです。 <a href="https://github.com/mariofusco/langchain4j-pr-reviewer">リポジトリー</a> をクローンし、自分自身のプルリクエストで試して、何が見つかったか、何が間違っていたかを教えてください。</p>
+</div>
+</div>
+</div>                    </div>
+                    <div class="width-12-12"><div class="share-page">
+  <a class="share-linkedin" href="https://www.linkedin.com/shareArticle?mini=true&url=https://quarkus.io/blog/agentic-pr-reviewer/&title=Debates%2C%20voting%2C%20and%20reflection%20loops%3A%20composing%20an%20agentic%20PR%20reviewer%20that%20costs%20less%20than%20a%20dollar" rel="nofollow" target="_blank" title="Share on LinkedIn">
+    <i class="fa-brands fa-linkedin fa-xl"></i>
+  </a>
+  <a class="share-x" href="https://x.com/intent/tweet?text=Debates%2C%20voting%2C%20and%20reflection%20loops%3A%20composing%20an%20agentic%20PR%20reviewer%20that%20costs%20less%20than%20a%20dollar&url=https://quarkus.io/blog/agentic-pr-reviewer/&via=quarkusio&related=quarkusio" rel="nofollow" target="_blank" title="Share on X">
+    <i class="fa-brands fa-square-x-twitter fa-xl"></i>
+  </a>
+  <a class="share-facebook" href="https://facebook.com/sharer.php?u=https://quarkus.io/blog/agentic-pr-reviewer/" rel="nofollow" target="_blank" title="Share on Facebook">
+    <i class="fa-brands fa-square-facebook fa-xl"></i>
+  </a>
+  <a class="share-reddit" href="http://www.reddit.com/submit?url=https://quarkus.io/blog/agentic-pr-reviewer/" onclick="window.open(this.href, 'pop-up', 'left=20,top=20,width=900,height=500,toolbar=1,resizable=0'); return false;" title="Share on Reddit" >
+    <i class="fa-brands fa-square-reddit fa-xl"></i>
+  </a>
+  <a class="share-email" href="mailto:?subject=Debates%2C%20voting%2C%20and%20reflection%20loops%3A%20composing%20an%20agentic%20PR%20reviewer%20that%20costs%20less%20than%20a%20dollar&amp;body=Debates%2C%20voting%2C%20and%20reflection%20loops%3A%20composing%20an%20agentic%20PR%20reviewer%20that%20costs%20less%20than%20a%20dollar%20https://quarkus.io/blog/agentic-pr-reviewer/" title="Share via Email" >
+    <i class="fa-solid fa-envelope fa-xl"></i>
+  </a>
+</div>
+</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="post-page grid-wrapper">
+    <div class="width-8-12 width-12-12-m doc-content">
+        <script src="https://giscus.app/client.js"
+                data-repo="quarkusio/quarkus"
+                data-repo-id="MDEwOlJlcG9zaXRvcnkxMzk5MTQ5MzI="
+                data-category="Quarkus Blog/Website"
+                data-category-id="DIC_kwDOCFbutM4CAFFV"
+                data-mapping="og:title"
+                data-reactions-enabled="1"
+                data-emit-metadata="0"
+                data-theme="preferred_color_scheme"
+                data-lang="en"
+                crossorigin="anonymous"
+                async>
+        </script>
+    </div>
+</div>
+
+
+
+
+
+
+
+
+
+</div>
+
+<div class="content project-footer">
+  <div class="footer-section">
+    <div class="logo-wrapper">
+      <a href="/"><img loading="lazy" src="/assets/images/quarkus_logo_horizontal_rgb_reverse.svg" class="project-logo" title="Quarkus" alt="Quarkus"></a>
+    </div>
+  </div>
+  <div class="grid-wrapper">
+    <p class="grid__item width-3-12">Quarkus はオープンです。このプロジェクトのすべての依存関係は、<a href='https://www.apache.org/licenses/LICENSE-2.0' target='_blank'>Apache Software License 2.0</a> または互換性のあるライセンスの下で利用可能です。<i class='fab fa-creative-commons'></i><i class='fab fa-creative-commons-by'></i> <a href='https://creativecommons.org/licenses/by/3.0/' target='_blank'>CC by 3.0</a><br /><br />この Web サイトは Quarkus 上の <a href='https://iamroq.dev/' target='_blank'>Roq</a> で構築され、<a href='https://pages.github.com/' target='_blank'>GitHub Pages</a> でホストされており、完全にオープンソースです。改善にご協力いただける場合は、<a href='https://github.com/quarkusio/quarkusio.github.io' target='_blank'>Web サイトをフォーク</a>して成果を見せてください。</p>
+
+      <div class="width-1-12 project-links">
+        <span>ナビゲーション</span>
+        <ul class="footer-links">
+            <li><a href="/" target="_blank">ホーム</a></li>
+            <li><a href="/about" target="_blank">Quarkusについて</a></li>
+            <li><a href="/blog" target="_blank">ブログ</a></li>
+            <li><a href="/insights" target="_blank">ポッドキャスト</a></li>
+            <li><a href="/events" target="_blank">イベント</a></li>
+            <li><a href="/newsletter" target="_blank">ニュースレター</a></li>
+            <li><a href="/userstories" target="_blank">ユーザーストーリー</a></li>
+            <li><a href="https://github.com/orgs/quarkusio/projects/13/views/1" target="_blank">ロードマップ</a></li>
+            <li><a href="/releases" target="_blank">リリース</a></li>
+            <li><a href="/security" target="_blank">セキュリティ&nbsp;ポリシー</a></li>
+            <li><a href="/usage" target="_blank">使用方法</a></li>
+            <li><a href="/brand" target="_blank">ブランド</a></li>
+            <li><a href="/desktopwallpapers" target="_blank">壁紙</a></li>
+            <li><a href="https://www.redhat.com/en/about/privacy-policy" target="_blank">プライバシーポリシー</a></li>
+            <li><a href="/sitemap" target="_blank">サイトマップ</a></li>
+        </ul>
+      </div>
+      <div class="width-1-12 project-links">
+        <span>フォローする</span>
+        <ul class="footer-links">
+            <li><a href="https://x.com/quarkusio" target="_blank">X</a></li>
+            <li><a href="https://bsky.app/profile/quarkus.io" target="_blank">Bluesky</a></li>
+            <li><a rel="me" href="https://fosstodon.org/@quarkusio" target="_blank">Mastodon</a></li>
+            <li><a href="https://www.threads.com/@quarkusio" target="_blank">Threads</a></li>
+            <li><a href="https://www.facebook.com/quarkusio" target="_blank">Facebook</a></li>
+            <li><a href="https://www.linkedin.com/company/quarkusio/" target="_blank">Linkedin</a></li>
+            <li><a href="https://www.youtube.com/channel/UCaW8QG_QoIk_FnjLgr5eOqg" target="_blank">Youtube</a></li>
+            <li><a href="https://www.tiktok.com/@quarkusio" target="_blank">TikTok</a></li>
+            <li><a href="https://www.instagram.com/quarkusio" target="_blank">Instagram</a></li>
+            <li><a href="https://github.com/quarkusio" target="_blank">GitHub</a></li>
+        </ul>
+      </div>
+      <div class="width-2-12 project-links">
+        <span>ヘルプ</span>
+        <ul class="footer-links">
+            <li><a href="/support" target="_blank">サポート</a></li>
+            <li><a href="/guides" target="_blank">ガイド</a></li>
+            <li><a href="/faq" target="_blank">FAQ</a></li>
+            <li><a href="/get-started" target="_blank">入門</a></li>
+            <li><a href="https://stackoverflow.com/questions/tagged/quarkus" target="_blank">Stack Overflow</a></li>
+            <li><a href="https://github.com/quarkusio/quarkus/discussions" target="_blank">ディスカッション</a></li>
+            <li><a href="https://groups.google.com/forum/#!forum/quarkus-dev" target="_blank">開発メーリングリスト</a></li>
+            <li><a href="https://stats.uptimerobot.com/ze1PfweT2p" target="_blank">Quarkus サービスステータス</a></li>
+        </ul>
+      </div>
+      <div class="width-1-12 project-links">
+        <span>言語</span>
+        <ul class="footer-links">
+            <li><a href=" https://quarkus.io/ " target="_blank">English</a></li>
+            <li><a href="https://pt.quarkus.io/" target="_blank">ポルトガル語 &nbsp;(ブラジル)</a></li>
+            <li><a href=" https://es.quarkus.io/ " target="_blank">Español</a></li>
+            <li><a href="https://cn.quarkus.io/" target="_blank">简体中文</a></li>
+            <li><a href=" https://ja.quarkus.io/ " target="_blank">日本語</a></li>
+        </ul>
+      </div>
+
+      <div class="width-4-12 more-links">
+        <span>Quarkusはコミュニティプロジェクトで構成されています</span>
+        <ul class="footer-links">
+            <li><a href="https://vertx.io/" target="_blank">Eclipse Vert.x</a></li>
+            <li><a href="https://smallrye.io" target="_blank">SmallRye</a></li>
+            <li><a href="https://hibernate.org" target="_blank">Hibernate ORM</a></li>
+            <li><a href="https://netty.io" target="_blank">Netty</a></li>
+            <li><a href="https://resteasy.github.io" target="_blank">RESTEasy</a></li>
+            <li><a href="https://camel.apache.org" target="_blank">Apache Camel</a></li>
+            <li><a href="https://microprofile.io" target="_blank">Eclipse MicroProfile</a></li>
+            <li><a href="https://code.quarkus.io/" target="_blank">その他多数...</a></li>
+        </ul>
+      </div>
+  </div>
+</div>
+<div class="content cf-footer">
+  <div class="flexcontainer">
+    <div class="cf-logo">
+      <a class="cf-logo" href="https://www.commonhaus.org/" target="_blank"><img loading="lazy" src="https://raw.githubusercontent.com/commonhaus/artwork/main/foundation/brand/svg/CF_logo_horizontal_single_reverse.svg" alt="Commonhaus Foundation のロゴ"/></a>
+    </div>
+    <div class="license">
+      Copyright © <a href="/">Quarkus</a>. All rights
+reserved. 商標の詳細については、<a
+href="https://www.commonhaus.org/policies/trademark-policy/">商標ポリシー</a> および
+<a href="https://www.commonhaus.org/trademarks/">商標リスト</a>
+をご確認ください。第三者の商標はそれぞれの所有者に帰属し、ここでの言及はいかなる承認や提携を唆すものではありません。
+    </div>
+  </div>
+</div>
+
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/2.1.4/jquery.min.js" integrity="sha384-8gBf6Y4YYq7Jx97PIqmTwLPin4hxIzQw5aDmUg/DDhul9fFpbbLcLh3nTIIDJKhx" crossorigin="anonymous"></script>
+<script type="text/javascript" src="/assets/javascript/mobile-nav.js"></script>
+<script type="text/javascript" src="/assets/javascript/scroll-down.js"></script>
+<script src="/guides/javascript/config.js" type="text/javascript"></script>
+<script src="/assets/javascript/guides-version-dropdown.js" type="text/javascript"></script>
+<script src="/assets/javascript/guide-nav-drawer.js" type="text/javascript"></script>
+<script src="/assets/javascript/guide-toc-scroll.js" type="text/javascript"></script>
+<script src="/assets/javascript/back-to-top.js" type="text/javascript"></script>
+<script src="/assets/javascript/clipboard.min.js" type="text/javascript"></script>
+<script src="/assets/javascript/copy.js" type="text/javascript"></script>
+<script src="/assets/javascript/asciidoc-tabs.js" type="text/javascript"></script>
+<script src="/assets/javascript/future-date.js" type="text/javascript"></script>
+<script src="/assets/javascript/randomize.js" type="text/javascript"></script>
+<script src="/assets/javascript/time.js" type="text/javascript"></script>
+</body>
+
+</html>
